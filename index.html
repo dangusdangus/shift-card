@@ -661,15 +661,17 @@ const dayDefs=()=>{const c=store.config;const d=c&&Array.isArray(c.defaults)?c.d
 const pr=()=>{const p=store.prompts&&store.prompts[TODAY];return p&&typeof p==='object'?p:{}};
 const setPr=(k,v)=>{store.prompts={[TODAY]:{...pr(),[k]:v}};persist()};
 const breakDefs=()=>dayDefs().filter(d=>d.id!=='meet');
+const hhmm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
 function dayPrompt(m){
   if(!(workday(TODAY)||overtime)||pr().off)return'';
   const a=logOf(TODAY),run=a.find(x=>!x.end),has=n=>a.some(x=>x.what===n),D=dayDefs(),meet=D[0];
   if(!a.length&&m>=mins(meet.start)&&m<990&&!pr().meet){
     const early=m<mins(meet.end);
     return `<span>The work timer isn't running.</span><span class="acts">${early?`<button class="mini" data-act="meet-run">Start ${esc(meet.name.toLowerCase())} (from ${t12(meet.start)})</button>`:`<button class="mini" data-act="meet-log">Log ${esc(meet.name.toLowerCase())} ${t12(meet.start)} to ${t12(meet.end)}, then start a task</button>`}<input type="time" id="actAt" aria-label="Started at" style="width:auto;min-height:36px;padding:4px 8px"><button class="mini" data-act="start-at">Started at this time</button><button class="mini" data-act="off">Not working today</button></span>`}
-  if(run){const d=breakDefs().find(x=>x.name===run.what);const snooze=pr()['snz-'+(d&&d.id)]||0;
-    if(d&&m>=mins(d.end)&&m>=snooze){const prev=[...a].reverse().find(x=>x.end&&x.what&&!breakDefs().some(y=>y.name===x.what)&&x.what!==meet.name);
-      return `<span>${esc(d.name)} was set to end at ${t12(d.end)}.</span><span class="acts">${prev?`<button class="mini" data-act="resume" data-w="${esc(prev.what)}">Back to ${esc(prev.what)}</button>`:''}<button class="mini" data-act="newtask">New task</button><button class="mini" data-act="snooze" data-id="${d.id}">Still on ${esc(d.name.toLowerCase())}</button></span>`}}
+  if(run){const d=breakDefs().find(x=>x.name===run.what);const snooze=pr()['snz-'+(d&&d.id)]||0;const dur=d?mins(d.end)-mins(d.start):0;
+    if(d&&m>=mins(run.start)+dur&&m>=snooze){const prev=[...a].reverse().find(x=>x.end&&x.what&&!breakDefs().some(y=>y.name===x.what)&&x.what!==meet.name);
+      const endT=hhmm(mins(run.start)+dur),late=m>mins(endT);
+      return `<span>${esc(d.name)} started at ${t12(run.start)}. Your ${dur} minutes are up.</span><span class="acts">${prev?`<button class="mini" data-act="end-now" data-w="${esc(prev.what)}">End now, back to ${esc(prev.what)}</button>`:''}<button class="mini" data-act="end-now" data-w="">End now, new task</button>${late?`<button class="mini" data-act="end-at" data-t="${endT}" data-w="${esc(prev?prev.what:'')}">Ended at ${t12(endT)}</button>`:''}<button class="mini" data-act="snooze" data-id="${d.id}">Still on ${esc(d.name.toLowerCase())}</button></span>`}}
   for(const d of breakDefs()){
     if(m>=mins(d.start)&&m<mins(d.end)+30&&!has(d.name)&&!pr()[d.id]&&a.length){
       const late=m>mins(d.start);
@@ -684,6 +686,8 @@ $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   else if(act==='skip'){setPr(d.id,'skip');render();return}
   else if(act==='snooze'){setPr('snz-'+d.id,m+10);render();return}
   else if(act==='resume'){punch(b.dataset.w);return}
+  else if(act==='end-now'){punch(b.dataset.w||'');return}
+  else if(act==='end-at'){const t=b.dataset.t;if(!run||mins(t)<=mins(run.start)||mins(t)>m)return;run.end=t;a.push({start:t,end:null,what:b.dataset.w||''});focusWhat=!b.dataset.w}
   else if(act==='newtask'){punch('');return}
   else if(act==='brk-now'){punch(d.name);return}
   else if(act==='brk-back'||act==='brk-log'){const cut=d.start;if(run&&mins(run.start)<mins(cut)){run.end=cut}else if(run){a=a.filter(x=>x!==run)}
@@ -728,7 +732,9 @@ function planReminders(){
     if(n.day!==false&&workday(k)){const D=dayDefs();
       add(`meet|${k}`,epoch(k,D[0].start),'Shift Card',`${D[0].name} at ${t12(D[0].start)}. Start the work timer.`);
       D.slice(1).forEach(d=>add(`brk|${k}|${d.id}|${d.start}`,epoch(k,d.start),'Shift Card',`${d.name}, ${t12(d.start)} to ${t12(d.end)}. Log it in Shift Card.`));
-      add(`shut|${k}`,epoch(k,'16:20'),'Shift Card','Stop the work timer and do your shutdown.')}
+      add(`shut|${k}`,epoch(k,'16:20'),'Shift Card','Stop the work timer and do your shutdown.');
+      if(k===TODAY){const run=logOf(k).find(x=>!x.end),d=run&&D.slice(1).find(x=>x.name===run.what);
+        if(d){const dur=mins(d.end)-mins(d.start);add(`brkend|${k}|${d.id}|${run.start}`,epoch(k,run.start)+dur*60,'Shift Card',`${d.name} started at ${t12(run.start)}. Your ${dur} minutes are up. Time to get back.`)}}}
     if(n.tasks!==false){const due=tasks().filter(x=>!x.done&&x.due===k);if(due.length)add(`task|${k}|${due.length}`,epoch(k,'07:00'),'Shift Card',priv?`${due.length} task${due.length>1?'s':''} due today.`:'Due today: '+due.map(x=>x.t).join('; '))}
   }
   return out;
