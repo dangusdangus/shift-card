@@ -66,6 +66,8 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;
 .t{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}.t small{display:block;color:var(--mute);font-size:13px}
 .w{overflow-wrap:anywhere}.w .loc{display:block;color:var(--mute);font-size:13px}.join{display:inline-flex;align-items:center;min-height:36px;margin-top:4px;padding:0 12px;border-radius:8px;border:1px solid var(--ok);color:var(--ok);font-weight:600;font-size:14px;text-decoration:none}
 .log li.gap{color:var(--mute);font-size:14px;grid-template-columns:7.2em minmax(0,1fr)}.log li.gap button{grid-column:2;justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.log li.gap .w{color:var(--warn)}
+.log .w small.note{display:block;color:var(--mute);font-size:13px;white-space:pre-wrap;margin-top:2px}
+#doneNote{width:100%;box-sizing:border-box;font:inherit;padding:8px;margin:8px 0}
 .log li.running .w::after{content:" (running)";color:var(--ok);font-size:13px}
 .ed{display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-column:1/-1}.ed input[type=text]{grid-column:1/-1}
 .addrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.addrow .wide{grid-column:1/-1}
@@ -174,6 +176,12 @@ task every monday: Update squawk list   (repeating: every day, workdays,
     <div class="datenav"><button id="prev" aria-label="Previous day">&#8249;</button><div class="d" id="date"></div><button id="next" aria-label="Next day">&#8250;</button></div>
     <div class="grid">
       <div>
+        <section class="panel" id="donePanel" hidden>
+          <h2 style="margin:0 0 4px">What got done?</h2>
+          <div class="foot" id="doneWhat" style="margin:0"></div>
+          <textarea id="doneNote" rows="4" placeholder="Found...&#10;Did...&#10;Parts / refs...&#10;Next..." aria-label="What got done"></textarea>
+          <div class="row"><button class="main" id="doneSave">Save note</button><button id="doneSkip">Skip</button></div>
+        </section>
         <section class="panel now" id="nowPanel">
           <h2 style="margin:0">Work timer</h2>
           <div class="run" id="running"></div>
@@ -348,7 +356,13 @@ const dayOf=k=>{const d=store.days[k];return d&&typeof d==='object'?d:{date:k,ch
 const setDay=(k,patch)=>{const d={...dayOf(k),...patch,date:k};d.checks={...(d.checks||{})};d.total=habits().length;d.done=nDone(d);d.workday=workday(k);store.days[k]=d;persist()};
 const nDone=d=>habits().filter(h=>d.checks&&d.checks[h.id]).length;
 const logOf=k=>Array.isArray(store.logs[k])?store.logs[k]:[];
-const setLog=(k,a)=>{a.sort((x,y)=>mins(x.start)-mins(y.start));store.logs[k]=a;persist()};
+const setLog=(k,a)=>{a.sort((x,y)=>mins(x.start)-mins(y.start));store.logs[k]=a;try{checkAsk(k)}catch(e){}persist()};
+function checkAsk(k){if(k!==TODAY)return;const a=logOf(k),run=a.find(x=>!x.end),now=mins(nowT());let c=null;
+  if(run)c=[...a].reverse().find(x=>x!==run&&x.end&&x.end===run.start);else{const ended=a.filter(x=>x.end).sort((x,y)=>mins(y.end)-mins(x.end))[0];if(ended&&Math.abs(now-mins(ended.end))<=30)c=ended}
+  if(c&&!dayDefs().some(d=>d.name===c.what)&&!c.note&&!c.asked){c.asked=1;store.noteAsk={k,start:c.start}}}
+const askEntry=()=>{const p=store.noteAsk;if(!p||p.k!==TODAY)return null;const e=logOf(TODAY).find(x=>x.start===p.start&&x.end);return e&&!e.note?e:null};
+function renderDone(){if($('donePanel').contains(document.activeElement))return;const e=cur===TODAY?askEntry():null;$('donePanel').hidden=!e;if(!e){if(store.noteAsk&&!askEntry()){delete store.noteAsk;persist()}return}
+  $('doneWhat').textContent=`${e.what||'Untitled task'}, ${t12(e.start)} to ${t12(e.end)}`}
 const evOf=k=>Array.isArray(store.events[k])?store.events[k]:[];
 const splitLoc=x=>{const i=x.lastIndexOf(' @ ');return i>0?[x.slice(0,i).trim(),x.slice(i+3).trim()]:[x,'']};
 const URLRE=/https:\/\/[^\s<>"']+/i;
@@ -463,6 +477,8 @@ function renderNow(){
   $('chips').innerHTML=shown.map(o=>chipEditing&&!o.c?`<button type="button" class="rm" data-chiprm="${esc(o.w)}" aria-label="Remove ${esc(o.w)} from suggestions">${esc(o.w)} &#10005;</button>`:`<button type="button" class="${o.c}" data-chip="${esc(o.w)}">${esc(o.w)}</button>`).join('');
 }
 $('punch').onclick=()=>punch('');
+$('doneSave').onclick=()=>{const e=askEntry(),v=$('doneNote').value.trim();if(e&&v){e.note=v;delete store.noteAsk;persist();$('doneNote').value='';if(document.activeElement)document.activeElement.blur();ackText='Note saved';ackUntil=Date.now()+1000;render();setTimeout(renderAlert,1100)}else $('doneNote').focus()};
+$('doneSkip').onclick=()=>{delete store.noteAsk;persist();$('doneNote').value='';if(document.activeElement)document.activeElement.blur();render()};
 $('stopBtn').onclick=()=>{const a=[...logOf(TODAY)];a.forEach(x=>{if(!x.end)x.end=nowT()});setLog(TODAY,a);render()};
 let whatT;
 $('runWhat').addEventListener('input',e=>{clearTimeout(whatT);const v=e.target.value;whatT=setTimeout(()=>{setRunWhat(v.trim());renderLog()},600)});
@@ -482,8 +498,8 @@ function renderLog(){
   a.forEach((e,i)=>{
     const end=e.end||(live?nowT():e.start),d=Math.max(0,mins(end)-mins(e.start));
     if(i>0){const pe=a[i-1].end;if(pe&&mins(e.start)>mins(pe))rows+=`<li class="gap"><span class="t">${t12(pe)}</span><span class="w">${dur(mins(e.start)-mins(pe))} not logged</span><button class="mini" data-fill="${i}">Add to ${esc(a[i-1].what||'previous entry')}</button></li>`}
-    rows+=i===editing?`<li><div class="ed"><label class="f">From<input type="time" data-ef="start" value="${esc(e.start)}"></label><label class="f">To<input type="time" data-ef="end" value="${esc(e.end||'')}"></label><input type="text" data-ef="what" value="${esc(e.what)}" aria-label="What"><button class="main" data-save="${i}">Save</button><button data-cancel="1">Cancel</button><button data-del="${i}" style="grid-column:1/-1;color:var(--warn);border-color:var(--warn)">Delete entry</button></div></li>`
-      :`<li class="${e.end?'':'running'}"><span class="t">${t12(e.start)}<small>${dur(d)}</small></span><span class="w">${e.what?esc(e.what):'<em>Untitled</em>'}</span><button data-edit="${i}">Edit</button></li>`;
+    rows+=i===editing?`<li><div class="ed"><label class="f">From<input type="time" data-ef="start" value="${esc(e.start)}"></label><label class="f">To<input type="time" data-ef="end" value="${esc(e.end||'')}"></label><input type="text" data-ef="what" value="${esc(e.what)}" aria-label="What"><textarea data-ef="note" rows="3" placeholder="What got done (optional)" aria-label="Note" style="grid-column:1/-1;font:inherit;padding:8px">${esc(e.note||'')}</textarea><button class="main" data-save="${i}">Save</button><button data-cancel="1">Cancel</button><button data-del="${i}" style="grid-column:1/-1;color:var(--warn);border-color:var(--warn)">Delete entry</button></div></li>`
+      :`<li class="${e.end?'':'running'}"><span class="t">${t12(e.start)}<small>${dur(d)}</small></span><span class="w">${e.what?esc(e.what):'<em>Untitled</em>'}${e.note?`<small class="note">${esc(e.note)}</small>`:''}</span><button data-edit="${i}">Edit</button></li>`;
   });
   $('log').innerHTML=rows||'<li class="empty">No entries yet.</li>';
   const s=logStats(cur);$('logSum').innerHTML=s.n?`<span>Logged <b>${dur(s.total)}</b></span><span>Gaps <b>${dur(s.gaps)}</b></span>`:'';
@@ -493,9 +509,9 @@ $('log').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.cancel){editing=-1;say('logMsg','');renderLog();return}
   if(b.dataset.fill!=null){const i=+b.dataset.fill;if(a[i-1]&&a[i]){a[i-1]={...a[i-1],end:a[i].start};setLog(cur,a);render()}return}
   if(b.dataset.del!=null){const i=+b.dataset.del,gone=a[i],prev=a[i-1];if(prev&&gone&&prev.end===gone.start)a[i-1]={...prev,end:gone.end||null};a.splice(i,1);editing=-1;setLog(cur,a);render();return}
-  if(b.dataset.save!=null){const li=b.closest('li'),g=n=>li.querySelector(`[data-ef="${n}"]`).value;const s0=g('start'),e0=g('end');if(!s0)return;if(e0&&mins(e0)<=mins(s0)){say('logMsg','The end time has to be after the start time.',1);return}a[+b.dataset.save]={start:s0,end:e0||null,what:g('what').trim()};editing=-1;say('logMsg','');setLog(cur,a);render()}});
+  if(b.dataset.save!=null){const li=b.closest('li'),g=n=>li.querySelector(`[data-ef="${n}"]`).value;const s0=g('start'),e0=g('end');if(!s0)return;if(e0&&mins(e0)<=mins(s0)){say('logMsg','The end time has to be after the start time.',1);return}{const o=a[+b.dataset.save]||{},n=g('note').trim();a[+b.dataset.save]={start:s0,end:e0||null,what:g('what').trim(),...(n?{note:n}:{}),...(o.asked?{asked:1}:{})}}editing=-1;say('logMsg','');setLog(cur,a);render()}});
 $('addForm').addEventListener('submit',e=>{e.preventDefault();const f=$('addFrom').value,t=$('addTo').value;if(!f||!t)return;if(mins(t)<=mins(f)){say('logMsg','The end time has to be after the start time.',1);return}setLog(cur,[...logOf(cur),{start:f,end:t,what:$('addWhat').value.trim()}]);$('addFrom').value=t;$('addTo').value='';$('addWhat').value='';say('logMsg','');render()});
-$('copyLog').onclick=()=>{const a=logOf(cur);copyText([cur,...a.map(e=>`${t12(e.start)} to ${e.end?t12(e.end):'now'}  ${dur(Math.max(0,mins(e.end||nowT())-mins(e.start)))}  ${e.what||'Untitled'}`),`Total ${dur(logStats(cur).total)}`].join('\n'),'logMsg')};
+$('copyLog').onclick=()=>{const a=logOf(cur);copyText([cur,...a.map(e=>`${t12(e.start)} to ${e.end?t12(e.end):'now'}  ${dur(Math.max(0,mins(e.end||nowT())-mins(e.start)))}  ${e.what||'Untitled'}${e.note?'\n    '+e.note.replace(/\n/g,'\n    '):''}`),`Total ${dur(logStats(cur).total)}`].join('\n'),'logMsg')};
 
 /* ---------- today: shutdown ---------- */
 const hint=(h,d)=>{if(h.id==='time'){const s=logStats(cur);return s.n?`${dur(s.total)} logged, ${dur(s.gaps)} in gaps`:'Nothing in the time log yet'}if(h.id==='open'){const n=(d.openwork||'').split('\n').filter(x=>x.trim()).length;return n?`${n} open job${n>1?'s':''} noted below`:''}if(h.id==='first')return d.first?`Set: ${d.first}`:'';return''};
@@ -779,11 +795,11 @@ function render(){
   renderAlert();
   $('streak').textContent=streak();
   $('date').textContent=(cur===TODAY?'Today, ':'')+parse(cur).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});$('next').disabled=cur>=TODAY;
-  if(tab==='today'){renderNow();renderTasks();renderSched();renderLog();renderCard()}
+  if(tab==='today'){renderDone();renderNow();renderTasks();renderSched();renderLog();renderCard()}
   else if(tab==='plan')renderPlan();
   else{if(!$('horizons').contains(document.activeElement))renderReview();renderDefs();renderCatEdit();renderNT();renderHol()}
 }
-setInterval(()=>{if(tab==='today'&&cur===TODAY&&editing<0&&document.activeElement!==$('runWhat')){renderNow();renderTasks();renderLog();renderCard()}},30000);
+setInterval(()=>{if(tab==='today'&&cur===TODAY&&editing<0&&document.activeElement!==$('runWhat')){renderDone();renderNow();renderTasks();renderLog();renderCard()}},30000);
 try{const t=localStorage.getItem('shiftcard.tab');if(t==='today'||t==='plan'||t==='review')tab=t}catch(e){}
 showTab(tab);
 setTimeout(ntQueue,1500);
