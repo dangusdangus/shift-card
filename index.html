@@ -186,6 +186,7 @@ task every monday: Update squawk list   (repeating: every day, workdays,
           <h2 style="margin:0">Work timer</h2>
           <div class="run" id="running"></div>
           <button class="main punch" id="punch">New task now</button>
+          <div class="row" id="brkRow" style="margin-top:8px"><button id="brkBtn" style="flex:1">Start break</button><button id="lunchBtn" style="flex:1">Start lunch</button></div>
           <div id="whatBox" hidden><label class="f">What are you working on?<input type="text" id="runWhat" placeholder="Type it, or tap one below" enterkeyhint="done"></label></div>
           <div class="chips" id="chips"></div><div id="chipTools" hidden><button type="button" class="mini" id="chipEdit">Remove suggestions</button></div>
           <button id="stopBtn" hidden>Stop, end of day</button>
@@ -469,6 +470,8 @@ function renderNow(){
   const a=logOf(TODAY),run=a.find(e=>!e.end);
   $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=990&&!overtime?'. It\'s past 4:30. Stop it if you\'re done for the day.':''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
   $('whatBox').hidden=!run;$('stopBtn').hidden=!run;
+  {const onBrk=run&&dayDefs().some(d=>d.id!=='meet'&&d.name===run.what),L=dayDefs().find(d=>d.id==='lunch'),lDone=a.some(x=>x.what===L.name),b=pickBreak();
+   $('brkRow').hidden=!!onBrk;$('brkBtn').textContent='Start '+b.name.toLowerCase();$('lunchBtn').hidden=lDone}
   if(run&&document.activeElement!==$('runWhat'))$('runWhat').value=run.what||'';
   const sched=tasksFor(TODAY).filter(x=>!x.done).map(x=>x.t),f=prevFirst();
   const opts=[];const add=(w,c)=>{if(w&&!opts.some(o=>o.w.toLowerCase()===w.toLowerCase())&&!(run&&run.what===w))opts.push({w,c})};
@@ -477,6 +480,9 @@ function renderNow(){
   $('chips').innerHTML=shown.map(o=>chipEditing&&!o.c?`<button type="button" class="rm" data-chiprm="${esc(o.w)}" aria-label="Remove ${esc(o.w)} from suggestions">${esc(o.w)} &#10005;</button>`:`<button type="button" class="${o.c}" data-chip="${esc(o.w)}">${esc(o.w)}</button>`).join('');
 }
 $('punch').onclick=()=>punch('');
+const pickBreak=()=>{const D=dayDefs(),L=D.find(x=>x.id==='lunch'),a=logOf(TODAY);return(a.some(x=>x.what===L.name)||mins(nowT())>=mins(L.end))?D.find(x=>x.id==='b2'):D.find(x=>x.id==='b1')};
+$('brkBtn').onclick=()=>{if(document.activeElement)document.activeElement.blur();punch(pickBreak().name)};
+$('lunchBtn').onclick=()=>{if(document.activeElement)document.activeElement.blur();punch(dayDefs().find(x=>x.id==='lunch').name)};
 $('doneSave').onclick=()=>{const e=askEntry(),v=$('doneNote').value.trim();if(e&&v){e.note=v;delete store.noteAsk;persist();$('doneNote').value='';if(document.activeElement)document.activeElement.blur();ackText='Note saved';ackUntil=Date.now()+1000;render();setTimeout(renderAlert,1100)}else $('doneNote').focus()};
 $('doneSkip').onclick=()=>{delete store.noteAsk;persist();$('doneNote').value='';if(document.activeElement)document.activeElement.blur();render()};
 $('stopBtn').onclick=()=>{const a=[...logOf(TODAY)];a.forEach(x=>{if(!x.end)x.end=nowT()});setLog(TODAY,a);render()};
