@@ -75,6 +75,12 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;
 #brkBtn,#lunchBtn{border-color:color-mix(in srgb,var(--cAmber) 70%,var(--line));color:color-mix(in srgb,var(--cAmber) 60%,var(--ink))}
 .wsteps>li::before{border-color:var(--cAmber)}
 .streak b{color:var(--cGreen)}
+
+#workCard{--ac:var(--cGreen)}
+#workCard>.sub{border-top:1px dashed var(--line);margin-top:16px;padding-top:14px}
+#workCard>.cardtitle+.sub,#workCard>.cardtitle+.sub[hidden]+.sub{border-top:0;margin-top:4px;padding-top:0}
+.sub h2{font-size:19px;color:color-mix(in srgb,var(--ac) 55%,var(--ink))}
+.sub button.main{background:var(--ac);border-color:var(--ac);color:var(--onAc)}
 /* command box */
 .cmdbox{border-color:var(--hi);border-width:2px}
 .cmdbox pre{font-size:13px;color:var(--mute);margin:4px 0;white-space:pre-wrap}
@@ -220,54 +226,61 @@ task every monday: Update squawk list   (repeating: every day, workdays,
           <h2>Schedule</h2>
           <ul class="sched" id="sched"></ul>
         </section>
-        <section class="panel" id="wrapPanel" hidden>
-          <div class="cardhead"><h2 style="margin:0" id="wrapTitle">Wrap up the day</h2><button class="mini" id="wrapClose">Close</button></div>
-          <ol class="wsteps">
-            <li id="wS1"><h3 id="wS1h">Stop the timer</h3><div id="wStopBox"></div></li>
-            <li id="wS2"><h3 id="wS2h">Note what got done</h3><div id="wNoteBox"></div></li>
-            <li id="wS3"><h3>Open work and <span id="firstLbl">tomorrow's first task</span></h3>
-              <label class="f" style="margin:0">Open work <span class="hint">One line per job: the job, where it stands, the next step.</span><textarea id="openwork" rows="3"></textarea></label>
-              <label class="f" style="margin:0"><span id="firstLbl2">Tomorrow's first task</span> <span class="hint" id="firstHint">It comes up at the start of tomorrow.</span><input type="text" id="first"></label></li>
-            <li id="wS4"><h3>Shutdown checklist <span class="count" id="count" style="font-weight:400;font-size:14px"></span></h3>
-              <ul id="list"></ul>
-              <p class="foot">Tap once to sign, again for N/A, again to clear.</p>
-              <label class="f">Anything bugging me? <span class="hint">If it's still here in two days, say it out loud to someone.</span><textarea id="bugging" rows="2"></textarea></label>
-              <label class="f">One win today<input type="text" id="win"></label></li>
-          </ol>
-          <div class="row"><button class="main" id="wrapDone">Done for the day</button></div>
-          <p class="msg" id="wrapMsg" aria-live="polite"></p>
+        <section class="panel" id="workCard">
+          <h2 class="cardtitle">Workday</h2>
+          <section class="sub" id="donePanel" hidden>
+            <h2 style="margin:0 0 4px">What got done?</h2>
+            <div class="foot" id="doneWhat" style="margin:0"></div>
+            <textarea id="doneNote" rows="4" placeholder="Found...&#10;Did...&#10;Parts / refs...&#10;Next..." aria-label="What got done"></textarea>
+            <label class="f" style="margin:0">Parts used, one per line (e.g. AN6-10A x2)<textarea id="doneParts" rows="2" aria-label="Parts used"></textarea></label>
+            <div class="row"><button class="main" id="doneSave">Save note</button><button id="doneSkip">Skip</button></div>
+          </section>
+          <section class="sub now" id="nowPanel">
+            <div class="run" id="running"></div>
+            <button class="main punch" id="punch">New task now</button>
+            <div class="row" id="brkRow" style="margin-top:8px"><button id="brkBtn" style="flex:1">Start break</button><button id="lunchBtn" style="flex:1">Start lunch</button></div>
+            <div id="whatBox" hidden><label class="f">What are you working on?<input type="text" id="runWhat" placeholder="Type it, or tap one below" enterkeyhint="done"></label></div>
+            <div id="partBox" hidden><label class="f" style="margin-top:8px">Part used on this task</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="partIn" placeholder="Part number" autocapitalize="characters" enterkeyhint="done" style="flex:1;min-width:0"><input type="number" id="partQty" min="1" value="1" aria-label="Quantity" style="width:4.5em"><button id="partAdd">Add</button></div><div class="pchips" id="partList"></div></div>
+            <div class="chips" id="chips"></div><div id="chipTools" hidden><button type="button" class="mini" id="chipEdit">Remove suggestions</button></div>
+            <button id="stopBtn" hidden>Stop, end of day</button>
+            <button id="wrapBtn" style="margin-top:8px">Wrap up the day</button>
+            <button class="mini" id="otOff" hidden>Done with overtime? Hide the work timer</button>
+          </section>
+          <section class="sub" id="logPanel">
+            <h2>Time log</h2>
+            <div class="sum" id="logSum"></div>
+            <ul class="log" id="log"></ul>
+            <details><summary>Add a past entry</summary>
+              <form class="addrow" id="addForm"><label class="f">From<input type="time" id="addFrom" required></label><label class="f">To<input type="time" id="addTo" required></label><input class="wide" type="text" id="addWhat" placeholder="What you did" aria-label="What you did"><button class="main wide">Add entry</button></form>
+            </details>
+            <div class="row"><button id="copyLog">Copy for timesheet</button></div>
+            <p class="msg" id="logMsg" aria-live="polite"></p>
+          </section>
+          <section class="sub" id="wrapMini">
+            <div class="cardhead"><h2 style="margin:0">Shutdown</h2><div class="count" id="miniCount"></div></div>
+            <p class="foot" id="miniTxt" style="margin:8px 0"></p>
+            <div class="row"><button class="main" id="wrapOpenBtn">Wrap up the day</button></div>
+          </section>
+          <section class="sub" id="wrapPanel" hidden>
+            <div class="cardhead"><h2 style="margin:0" id="wrapTitle">Wrap up the day</h2><button class="mini" id="wrapClose">Close</button></div>
+            <ol class="wsteps">
+              <li id="wS1"><h3 id="wS1h">Stop the timer</h3><div id="wStopBox"></div></li>
+              <li id="wS2"><h3 id="wS2h">Note what got done</h3><div id="wNoteBox"></div></li>
+              <li id="wS3"><h3>Open work and <span id="firstLbl">tomorrow's first task</span></h3>
+                <label class="f" style="margin:0">Open work <span class="hint">One line per job: the job, where it stands, the next step.</span><textarea id="openwork" rows="3"></textarea></label>
+                <label class="f" style="margin:0"><span id="firstLbl2">Tomorrow's first task</span> <span class="hint" id="firstHint">It comes up at the start of tomorrow.</span><input type="text" id="first"></label></li>
+              <li id="wS4"><h3>Shutdown checklist <span class="count" id="count" style="font-weight:400;font-size:14px"></span></h3>
+                <ul id="list"></ul>
+                <p class="foot">Tap once to sign, again for N/A, again to clear.</p>
+                <label class="f">Anything bugging me? <span class="hint">If it's still here in two days, say it out loud to someone.</span><textarea id="bugging" rows="2"></textarea></label>
+                <label class="f">One win today<input type="text" id="win"></label></li>
+            </ol>
+            <div class="row"><button class="main" id="wrapDone">Done for the day</button></div>
+            <p class="msg" id="wrapMsg" aria-live="polite"></p>
+          </section>
         </section>
-        <section class="panel" id="donePanel" hidden>
-          <h2 style="margin:0 0 4px">What got done?</h2>
-          <div class="foot" id="doneWhat" style="margin:0"></div>
-          <textarea id="doneNote" rows="4" placeholder="Found...&#10;Did...&#10;Parts / refs...&#10;Next..." aria-label="What got done"></textarea>
-          <label class="f" style="margin:0">Parts used, one per line (e.g. AN6-10A x2)<textarea id="doneParts" rows="2" aria-label="Parts used"></textarea></label>
-          <div class="row"><button class="main" id="doneSave">Save note</button><button id="doneSkip">Skip</button></div>
-        </section>
-        <section class="panel now" id="nowPanel">
-          <h2 style="margin:0">Work timer</h2>
-          <div class="run" id="running"></div>
-          <button class="main punch" id="punch">New task now</button>
-          <div class="row" id="brkRow" style="margin-top:8px"><button id="brkBtn" style="flex:1">Start break</button><button id="lunchBtn" style="flex:1">Start lunch</button></div>
-          <div id="whatBox" hidden><label class="f">What are you working on?<input type="text" id="runWhat" placeholder="Type it, or tap one below" enterkeyhint="done"></label></div>
-          <div id="partBox" hidden><label class="f" style="margin-top:8px">Part used on this task</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="partIn" placeholder="Part number" autocapitalize="characters" enterkeyhint="done" style="flex:1;min-width:0"><input type="number" id="partQty" min="1" value="1" aria-label="Quantity" style="width:4.5em"><button id="partAdd">Add</button></div><div class="pchips" id="partList"></div></div>
-          <div class="chips" id="chips"></div><div id="chipTools" hidden><button type="button" class="mini" id="chipEdit">Remove suggestions</button></div>
-          <button id="stopBtn" hidden>Stop, end of day</button>
-          <button id="wrapBtn" style="margin-top:8px">Wrap up the day</button>
-          <button class="mini" id="otOff" hidden>Done with overtime? Hide the work timer</button>
-        </section>
-        <div class="row" id="otRow" style="margin:-6px 0 18px" hidden><button id="otBtn">Working overtime? Show the work timer</button><button id="logPeek">Show time log</button></div>
+        <div class="row" id="otRow" style="margin:-6px 0 18px" hidden><button id="otBtn">Working overtime? Show the work timer</button><button id="logPeek">Show workday</button></div>
         <div class="row" id="offRow" style="margin:-6px 0 18px" hidden><span class="foot" style="align-self:center;margin:0">Workday prompts are off today.</span><button class="mini" id="offUndo">Turn them back on</button></div>
-        <section class="panel" id="logPanel">
-          <h2>Time log</h2>
-          <div class="sum" id="logSum"></div>
-          <ul class="log" id="log"></ul>
-          <details><summary>Add a past entry</summary>
-            <form class="addrow" id="addForm"><label class="f">From<input type="time" id="addFrom" required></label><label class="f">To<input type="time" id="addTo" required></label><input class="wide" type="text" id="addWhat" placeholder="What you did" aria-label="What you did"><button class="main wide">Add entry</button></form>
-          </details>
-          <div class="row"><button id="copyLog">Copy for timesheet</button></div>
-          <p class="msg" id="logMsg" aria-live="polite"></p>
-        </section>
         <section class="panel" id="pickPanel" hidden>
           <h2>Parts to pick</h2>
           <p class="foot" style="margin-top:0">Check each one off once it's on the work order in QMX.</p>
@@ -276,16 +289,12 @@ task every monday: Update squawk list   (repeating: every day, workdays,
         </section>
       </div>
       <div>
-        <section class="panel" id="wrapMini">
-          <div class="cardhead"><h2 style="margin:0">Shutdown</h2><div class="count" id="miniCount"></div></div>
-          <p class="foot" id="miniTxt" style="margin:8px 0"></p>
-          <div class="row"><button class="main" id="wrapOpenBtn">Wrap up the day</button></div>
-        </section>
         <section class="panel" id="taskPanel">
           <h2>Tasks</h2>
           <ul class="checks" id="tasks"></ul>
           <p class="foot" id="tasksSoon" hidden></p>
-          <form class="addrow" id="taskForm"><input class="wide" type="text" id="taskIn" placeholder="Add a task" aria-label="New task"><label class="f" id="taskStartBox">Start (optional)<input type="date" id="taskStart"></label><label class="f"><span id="taskDueLbl">Due (optional)</span><input type="date" id="taskDue"></label><div class="wide catsel" id="taskCats" role="radiogroup" aria-label="Category"></div><label class="f">Repeat<select id="taskRep"><option value="">Never</option><option value="daily">Every day</option><option value="workdays">Workdays</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label><button class="main wide">Add task</button></form>
+          <div class="row"><button type="button" class="main" id="taskNew" style="flex:1">+ Add task</button></div>
+          <form class="addrow" id="taskForm" hidden><input class="wide" type="text" id="taskIn" placeholder="Add a task" aria-label="New task"><label class="f" id="taskStartBox">Start (optional)<input type="date" id="taskStart"></label><label class="f"><span id="taskDueLbl">Due (optional)</span><input type="date" id="taskDue"></label><div class="wide catsel" id="taskCats" role="radiogroup" aria-label="Category"></div><label class="f">Repeat<select id="taskRep"><option value="">Never</option><option value="daily">Every day</option><option value="workdays">Workdays</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label><div class="row wide"><button class="main" style="flex:1">Add task</button><button type="button" data-fclose="taskForm">Cancel</button></div></form>
         </section>
       </div>
     </div>
@@ -307,12 +316,13 @@ task every monday: Update squawk list   (repeating: every day, workdays,
         <div class="allday" id="allDay"></div><div class="dayplan" id="dayPlan"></div>
         <ul class="plain" id="evList"></ul>
         <div class="row"><span id="openDayRow"><button id="openDay">Open this day</button></span><button id="icsAll">Add next 60 days to phone calendar</button></div>
-        <form class="addrow" id="evForm"><label class="f wide">Date<input type="date" id="evDate" required></label><label class="f">Start (optional)<input type="time" id="evTime"></label><label class="f">End (optional)<input type="time" id="evEnd"></label><input class="wide" type="text" id="evText" placeholder="Appointment, deadline, interview, flight" aria-label="What" required><div class="wide catsel" id="evCats" role="radiogroup" aria-label="Category"></div><div class="wide"><button type="button" class="mini" id="newCatBtn">+ New category</button><div id="newCatBox" hidden style="margin-top:8px"><input type="text" id="newCatName" placeholder="Category name, like Flying or Health" aria-label="New category name"><div class="pal" id="newCatPal" role="radiogroup" aria-label="Color"></div><div class="row"><button type="button" class="main" id="newCatSave">Add category</button><button type="button" id="newCatCancel">Cancel</button></div></div></div><input class="wide" type="text" id="evLoc" placeholder="Location (optional)" aria-label="Location"><input class="wide" type="text" id="evLink" inputmode="url" placeholder="Meeting link (optional), paste from the email" aria-label="Meeting link"><button class="main wide">Add to schedule</button></form>
+        <div class="row"><button type="button" class="main" id="evNew" style="flex:1">+ Add to schedule</button><button type="button" class="main" id="ptNew" style="flex:1">+ Add task</button></div>
+        <form class="addrow" id="evForm" hidden><label class="f wide">Date<input type="date" id="evDate" required></label><label class="f">Start (optional)<input type="time" id="evTime"></label><label class="f">End (optional)<input type="time" id="evEnd"></label><input class="wide" type="text" id="evText" placeholder="Appointment, deadline, interview, flight" aria-label="What" required><div class="wide catsel" id="evCats" role="radiogroup" aria-label="Category"></div><div class="wide"><button type="button" class="mini" id="newCatBtn">+ New category</button><div id="newCatBox" hidden style="margin-top:8px"><input type="text" id="newCatName" placeholder="Category name, like Flying or Health" aria-label="New category name"><div class="pal" id="newCatPal" role="radiogroup" aria-label="Color"></div><div class="row"><button type="button" class="main" id="newCatSave">Add category</button><button type="button" id="newCatCancel">Cancel</button></div></div></div><input class="wide" type="text" id="evLoc" placeholder="Location (optional)" aria-label="Location"><input class="wide" type="text" id="evLink" inputmode="url" placeholder="Meeting link (optional), paste from the email" aria-label="Meeting link"><div class="row wide"><button class="main" style="flex:1">Add to schedule</button><button type="button" data-fclose="evForm">Cancel</button></div></form>
         <p class="msg" id="evMsg" aria-live="polite"></p>
-        <details id="ptBox" style="margin-top:12px"><summary>Add a task to this day</summary>
-          <form class="addrow" id="ptForm"><input class="wide" type="text" id="ptIn" placeholder="What needs doing" aria-label="Task" required><label class="f">Start<input type="date" id="ptStart"></label><label class="f">Due<input type="date" id="ptDue"></label><div class="wide catsel" id="ptCats" role="radiogroup" aria-label="Category"></div><button class="main wide">Add task</button></form>
+        <div id="ptBox" hidden>
+          <form class="addrow" id="ptForm"><input class="wide" type="text" id="ptIn" placeholder="What needs doing" aria-label="Task" required><label class="f">Start<input type="date" id="ptStart"></label><label class="f">Due<input type="date" id="ptDue"></label><div class="wide catsel" id="ptCats" role="radiogroup" aria-label="Category"></div><div class="row wide"><button class="main" style="flex:1">Add task</button><button type="button" data-fclose="ptBox">Cancel</button></div></form>
           <p class="foot">Leave Due empty for a task due the same day. It shows on Today from the start date until you check it off.</p>
-        </details>
+        </div>
       </section>
     </div>
   </div>
@@ -604,9 +614,13 @@ $('tasks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.tkstart&&b.dataset.tkstart.startsWith('R|')){const x=recurFor(TODAY).find(y=>y.id===b.dataset.tkstart);if(x)punch(x.t);return}
   if(b.dataset.tkdel){store.tasks=tasks().filter(x=>x.id!==b.dataset.tkdel);tkEdit='';persist();render()}else if(b.dataset.tkstart){const x=tasks().find(y=>y.id===b.dataset.tkstart);if(x)punch(x.t)}});
 $('taskRep').addEventListener('change',()=>{$('taskStartBox').hidden=!!$('taskRep').value;$('taskDueLbl').textContent=$('taskRep').value?'Starting':'Due (optional)';if($('taskRep').value&&!$('taskDue').value)$('taskDue').value=cur});
+const fOpen=(id,btn,focus)=>{$(id).hidden=false;$(btn).hidden=true;if(id==='evForm'||id==='ptBox'){$('evNew').hidden=true;$('ptNew').hidden=true;$(id==='evForm'?'ptBox':'evForm').hidden=true}setTimeout(()=>$(focus).focus(),30)};
+const fClose=id=>{$(id).hidden=true;if(id==='taskForm')$('taskNew').hidden=false;else{$('evNew').hidden=false;$('ptNew').hidden=false}};
+$('taskNew').onclick=()=>fOpen('taskForm','taskNew','taskIn');$('evNew').onclick=()=>fOpen('evForm','evNew','evText');$('ptNew').onclick=()=>fOpen('ptBox','ptNew','ptIn');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fclose]');if(b)fClose(b.dataset.fclose)});
 $('taskForm').addEventListener('submit',e=>{e.preventDefault();const v=$('taskIn').value.trim();if(!v)return;const rep=$('taskRep').value;
   if(rep){const st=$('taskDue').value||cur,d=parse(st);addRecur(v,rep==='weekly'?{freq:'weekly',days:[d.getDay()]}:rep==='monthly'?{freq:'monthly',dom:d.getDate()}:{freq:rep},st)}else addTask(v,$('taskDue').value||$('taskStart').value,$('taskStart').value||$('taskDue').value,($('taskCats').querySelector('input:checked')||{}).value);
-  $('taskIn').value='';$('taskDue').value='';$('taskStart').value='';$('taskStartBox').hidden=false;$('taskRep').value='';$('taskDueLbl').textContent='Due (optional)';render();$('taskIn').focus()});
+  $('taskIn').value='';$('taskDue').value='';$('taskStart').value='';$('taskStartBox').hidden=false;$('taskRep').value='';$('taskDueLbl').textContent='Due (optional)';fClose('taskForm');render()});
 
 /* ---------- work window: from settings, unless overtime ---------- */
 let overtime=false;try{overtime=!!(store.prompts&&store.prompts[TODAY]&&store.prompts[TODAY].ot)}catch(e){}
@@ -628,10 +642,10 @@ let lastPunch=0;
 const punch=(what='')=>{if(Date.now()-lastPunch<1500)return;lastPunch=Date.now();const a=[...logOf(TODAY)];const t=nowT();a.forEach(x=>{if(!x.end)x.end=t});const keep=a.filter(x=>!(x.start===t&&x.end===t&&!x.what));keep.push({start:t,end:null,what});setLog(TODAY,keep);editing=-1;render();if(!what){$('runWhat').value='';$('runWhat').focus()}};
 const setRunWhat=v=>{const a=[...logOf(TODAY)];const r=a.find(x=>!x.end);if(!r||r.what===v)return;r.what=v;setLog(TODAY,a)};
 function renderNow(){
-  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('logPanel').hidden=isToday&&!on&&!logPeek;$('logPeek').textContent=logPeek?'Hide time log':'Show time log';$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!inWin);$('otOff').textContent=r?'Done with overtime? Stop the timer and hide it':'Done with overtime? Hide the work timer'}if(!on)return;
+  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('workCard').hidden=isToday&&!on&&!logPeek&&!wrapOpen();$('logPeek').textContent=logPeek?'Hide workday':'Show workday';$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!inWin);$('otOff').textContent=r?'Done with overtime? Stop the timer and hide it':'Done with overtime? Hide the work timer'}if(!on)return;
   const a=logOf(TODAY),run=a.find(e=>!e.end);
   $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=DEm()&&!overtime?`. It's past ${t12(S().dayEnd)}. Stop it if you're done for the day.`:''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
-  $('whatBox').hidden=!run;$('stopBtn').hidden=true;$('wrapBtn').hidden=wrapOpen();
+  $('whatBox').hidden=!run;$('stopBtn').hidden=true;$('wrapBtn').hidden=true;
   {const onBrk=run&&dayDefs().some(d=>d.id!=='meet'&&d.name===run.what),L=dayDefs().find(d=>d.id==='lunch'),lDone=a.some(x=>x.what===L.name),b=pickBreak();
    $('brkRow').hidden=!!onBrk;$('brkBtn').textContent='Start '+b.name.toLowerCase();$('lunchBtn').hidden=lDone}
   if(run&&document.activeElement!==$('runWhat'))$('runWhat').value=run.what||'';
@@ -652,13 +666,13 @@ $('partList').addEventListener('click',e=>{const b=e.target.closest('[data-prm]'
 $('pickList').addEventListener('change',e=>{const id=e.target.dataset.pk;if(!id)return;const[k,ei,pi]=id.split('|');const a=[...logOf(k)],x=a[+ei]&&a[+ei].parts&&a[+ei].parts[+pi];if(!x)return;if(e.target.checked)x.p=1;else delete x.p;store.logs[k]=a;persist();renderPick();renderLog()});
 $('pickCopy').onclick=()=>{const it=pickItems().filter(o=>!o.x.p);if(!it.length){say('pickMsg','Nothing left to pick.');return}copyText(it.map(o=>`${o.x.pn}  x${o.x.q}  (${o.what||'Untitled'}, ${o.k})`).join('\n'),'pickMsg')};
 $('doneSkip').onclick=()=>{delete store.noteAsk;persist();$('doneNote').value='';if(document.activeElement)document.activeElement.blur();render()};
-$('wrapBtn').onclick=()=>{setPr('wrap','open');render();window.scrollTo({top:0,behavior:'smooth'})};
+$('wrapBtn').onclick=()=>{setPr('wrap','open');render();$('wrapPanel').scrollIntoView({behavior:'smooth',block:'start'})};
 $('wrapClose').onclick=()=>{setPr('wrap','closed');render()};
 $('wrapDone').onclick=()=>{setPr('wrap','done');ackText=`Done. See you ${firstWho(TODAY).replace(/'s$/,'')}.`;ackUntil=Date.now()+2500;render();setTimeout(renderAlert,2600)};
 $('wrapPanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='wStop'){const t=$('wStopAt').value,a=[...logOf(TODAY)],run=a.find(x=>!x.end);if(!run)return;if(!t||mins(t)<mins(run.start)||mins(t)>mins(nowT())){$('wStopAt').focus();say('wrapMsg','Pick a time between the start and now.',1);return}run.end=t;say('wrapMsg','');if(document.activeElement)document.activeElement.blur();setLog(TODAY,a.filter(x=>x.end!==x.start||x.what));if(store.noteAsk)delete store.noteAsk;persist();render()}
   else if(b.id==='wNoteSave'||b.id==='wNoteSkip'){const r0=runEntry(),lw=(r0&&!dayDefs().some(d=>d.name===r0.what))?r0:lastWork();if(!lw)return;if(b.id==='wNoteSave'){const v=$('wNote').value.trim(),ps=$('wParts')?txtParts($('wParts').value,lw.parts):[];if(v)lw.note=v;if(ps.length)lw.parts=ps;if(!v&&!ps.length){$('wNote').focus();return}}else lw.wskip=1;delete store.noteAsk;persist();if(document.activeElement)document.activeElement.blur();render()}});
-$('wrapOpenBtn').onclick=()=>{setPr('wrap','open');render();window.scrollTo({top:0,behavior:'smooth'})};
+$('wrapOpenBtn').onclick=()=>{setPr('wrap','open');render();$('wrapPanel').scrollIntoView({behavior:'smooth',block:'start'})};
 $('stopBtn').onclick=()=>{const a=[...logOf(TODAY)];a.forEach(x=>{if(!x.end)x.end=nowT()});setLog(TODAY,a);render()};
 let whatT;
 $('runWhat').addEventListener('input',e=>{clearTimeout(whatT);const v=e.target.value;whatT=setTimeout(()=>{setRunWhat(v.trim());renderLog()},600)});
@@ -753,7 +767,7 @@ $('newCatSave').onclick=()=>{const n=$('newCatName').value.trim();if(!n){$('newC
   let id=n.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,20)||'cat';while(cats().some(c=>c.id===id))id+='x';
   const list=[...cats()];const oi=list.findIndex(c=>c.id==='other');list.splice(oi<0?list.length:oi,0,{id,name:n,color:newColor});store.config={...(store.config||{}),cats:list};persist();
   closeNewCat();$('evCats').innerHTML=catPicker('evcat',id);say('evMsg',`Added ${n}.`);renderCatRows()};
-$('manageCats').onclick=()=>{showTab('review');const d=$('catEdit').closest('details');if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'})}};
+$('manageCats').onclick=()=>{showTab('settings');const d=$('catEdit').closest('details');if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'})}};
 function renderCatEdit(){if($('catEdit').contains(document.activeElement))return;$('catEdit').innerHTML=cats().map(c=>`<li data-cid="${esc(c.id)}"><input type="color" value="${safeColor(c.color)}" aria-label="Color"><input type="text" value="${esc(c.name)}" aria-label="Name"><button class="mini" data-crm="1"${c.id==='other'?' disabled':''}>Remove</button><div class="pal" style="grid-column:1/-1;margin-top:0">${PALETTE.map(p=>`<button type="button" aria-label="Use color ${p}" data-rowc="${p}" style="--c:${p};width:30px;height:30px;min-height:30px"></button>`).join('')}</div></li>`).join('')}
 $('catCancel').onclick=()=>{if(document.activeElement)document.activeElement.blur();renderCatEdit();say('dataMsg','Changes discarded.');$('catEdit').closest('details').open=false};
 $('catAdd').onclick=()=>{const li=document.createElement('li');li.dataset.cid='';li.innerHTML='<input type="color" value="#4f8f3a" aria-label="Color"><input type="text" placeholder="Category name" aria-label="Name"><button class="mini" data-crm="1">Remove</button><div class="pal" style="grid-column:1/-1;margin-top:0">'+PALETTE.map(p=>`<button type="button" aria-label="Use color ${p}" data-rowc="${p}" style="--c:${p};width:30px;height:30px;min-height:30px"></button>`).join('')+'</div>';$('catEdit').appendChild(li);li.querySelector('input[type=text]').focus()};
@@ -781,8 +795,8 @@ $('mNext').onclick=()=>{const[y,m]=mView.split('-').map(Number);mView=key(new Da
 $('mGrid').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;evEditing=-1;mSel=b.dataset.day;mView=mSel.slice(0,7);renderPlan()});
 $('dayOffBtn').onclick=()=>{const w=parse(mSel).getDay();if(!isWD(w)){const o={...(store.daysOff||{})};if(o[mSel]===true)delete o[mSel];else o[mSel]=true;store.daysOff=o;persist();say('evMsg',o[mSel]?'Marked as a day off.':'Day off removed.');renderPlan();return}const o={...(store.daysOff||{})};const wasWork=workday(mSel);delete o[mSel];store.daysOff=o;if(workday(mSel)===wasWork)o[mSel]=wasWork?true:false;store.daysOff=o;persist();say('evMsg',!workday(mSel)?'Marked as a day off. No workday prompts or reminders that day.':'Back to a workday.');renderPlan()};
 $('openDay').onclick=()=>{cur=mSel;showTab('today')};
-$('evForm').addEventListener('submit',e=>{e.preventDefault();const d=$('evDate').value,t=$('evTime').value,en=$('evEnd').value,x=$('evText').value.trim();if(!d||!x)return;if(t&&en&&mins(en)<=mins(t)){say('evMsg','The end time has to be after the start time.',1);return}const lk=$('evLink').value.trim();if(lk&&!URLRE.test(lk)){say('evMsg','The link has to start with https://',1);return}addEvent(d,t,en,x,$('evLoc').value.trim(),lk,($('evCats').querySelector('input:checked')||{}).value||'');persist();mSel=d;mView=d.slice(0,7);$('evText').value='';$('evLoc').value='';$('evLink').value='';$('evTime').value='';$('evEnd').value='';say('evMsg','');renderPlan()});
-$('ptForm').addEventListener('submit',e=>{e.preventDefault();const t=$('ptIn').value.trim();if(!t)return;const st=$('ptStart').value||mSel,du=$('ptDue').value||st;addTask(t,du,st,($('ptCats').querySelector('input:checked')||{}).value);$('ptIn').value='';$('ptDue').value='';say('evMsg','Task added.');render()});
+$('evForm').addEventListener('submit',e=>{e.preventDefault();const d=$('evDate').value,t=$('evTime').value,en=$('evEnd').value,x=$('evText').value.trim();if(!d||!x)return;if(t&&en&&mins(en)<=mins(t)){say('evMsg','The end time has to be after the start time.',1);return}const lk=$('evLink').value.trim();if(lk&&!URLRE.test(lk)){say('evMsg','The link has to start with https://',1);return}addEvent(d,t,en,x,$('evLoc').value.trim(),lk,($('evCats').querySelector('input:checked')||{}).value||'');persist();mSel=d;mView=d.slice(0,7);$('evText').value='';$('evLoc').value='';$('evLink').value='';$('evTime').value='';$('evEnd').value='';say('evMsg','Added to the schedule.');fClose('evForm');renderPlan()});
+$('ptForm').addEventListener('submit',e=>{e.preventDefault();const t=$('ptIn').value.trim();if(!t)return;const st=$('ptStart').value||mSel,du=$('ptDue').value||st;addTask(t,du,st,($('ptCats').querySelector('input:checked')||{}).value);$('ptIn').value='';$('ptDue').value='';say('evMsg','Task added.');fClose('ptBox');render()});
 $('evList').addEventListener('change',e=>{const id=e.target.dataset.tk;if(!id)return;store.tasks=tasks().map(x=>x.id===id?{...x,done:e.target.checked,doneOn:e.target.checked?mSel:''}:x);persist();render()});
 $('evList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(taskAct(b,$('evList')))return;if(b.dataset.tkdel){store.tasks=tasks().filter(x=>x.id!==b.dataset.tkdel);tkEdit='';persist();render();return}
   if(b.dataset.evedit!=null){evEditing=+b.dataset.evedit;renderPlan();return}
@@ -905,7 +919,7 @@ $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   else if(act==='off'){setPr('off',true);store.daysOff={...(store.daysOff||{}),[TODAY]:true};persist();render();return}
   else if(act==='skip'){setPr(d.id,'skip');render();return}
   else if(act==='snooze'){setPr('snz-'+(d?d.id:b.dataset.id),m+S().snooze);render();return}
-  else if(act==='wrap-go'){setPr('wrap','open');render();window.scrollTo({top:0,behavior:'smooth'});return}
+  else if(act==='wrap-go'){setPr('wrap','open');render();$('wrapPanel').scrollIntoView({behavior:'smooth',block:'start'});return}
   else if(act==='resume'){punch(b.dataset.w);return}
   else if(act==='end-now'){punch(b.dataset.w||'');return}
   else if(act==='end-at'){const t=b.dataset.t;if(!run||mins(t)<=mins(run.start)||mins(t)>m)return;run.end=t;a.push({start:t,end:null,what:b.dataset.w||''});focusWhat=!b.dataset.w}
