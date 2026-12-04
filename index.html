@@ -77,24 +77,27 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;
 .streak b{color:var(--cGreen)}
 
 #workCard{--ac:var(--cGreen)}
-#workCard>.sub{border-top:1px dashed var(--line);margin-top:16px;padding-top:14px}
-#workCard>.cardtitle+.sub,#workCard>.cardtitle+.sub[hidden]+.sub{border-top:0;margin-top:4px;padding-top:0}
-.sub h2{font-size:19px;color:color-mix(in srgb,var(--ac) 55%,var(--ink))}
-.sub button.main{background:var(--ac);border-color:var(--ac);color:var(--onAc)}
+#workCard>.wsub{border-top:1px dashed var(--line);margin-top:16px;padding-top:14px}
+#workCard>.cardtitle+.wsub,#workCard>.cardtitle+.wsub[hidden]+.wsub{border-top:0;margin-top:4px;padding-top:0}
+.wsub h2{font-size:19px;color:color-mix(in srgb,var(--ac) 55%,var(--ink))}
+.wsub button.main{background:var(--ac);border-color:var(--ac);color:var(--onAc)}
 
 .cardtoggle{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;min-height:44px}
 .cardtoggle:focus-visible{outline:3px solid var(--hi);outline-offset:4px;border-radius:6px}
 .cardtoggle .wcsum{flex:1;text-align:right;color:var(--mute);font-size:14px}
 .cardtoggle .chev{color:var(--ac);font-size:18px;transition:transform .15s}
 #workCard.collapsed .chev{transform:rotate(-90deg)}
-#workCard.collapsed>.sub{display:none!important}
+#workCard.collapsed>.wsub{display:none!important}
 #workCard.collapsed{padding-bottom:clamp(10px,1.6vw,16px)}
-#workCard>.cardtoggle+.sub,#workCard>.cardtoggle+.sub[hidden]+.sub,#workCard>.cardtoggle+.sub[hidden]+.sub[hidden]+.sub{border-top:0;margin-top:4px;padding-top:0}
+#workCard>.cardtoggle+.wsub,#workCard>.cardtoggle+.wsub[hidden]+.wsub,#workCard>.cardtoggle+.wsub[hidden]+.wsub[hidden]+.wsub{border-top:0;margin-top:4px;padding-top:0}
+.wsub .cardhead{border-bottom:1px solid var(--line)}
+#logPanel li.empty{padding:2px 0}#logPanel details{margin-top:6px}#logPanel .sum:empty{display:none}
+#nowTools:not(:has(> :not([hidden]))){display:none}#nowTools{align-items:stretch}#nowTools button{flex:1;font-weight:600}#otOff{border-color:var(--cGreen);color:var(--cGreen)}#chipTools:not([hidden]){display:contents}
 /* command box */
 .cmdbox{border-color:var(--hi);border-width:2px}
 .cmdbox pre{font-size:13px;color:var(--mute);margin:4px 0;white-space:pre-wrap}
 /* now */
-.now{display:grid;gap:10px}
+.now{display:grid;gap:10px}.now>.row{margin-top:0}.now>button:not(.punch),.now>#chipTools{justify-self:start}.now>#otOff{justify-self:start}
 .run{font:700 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif}.run small{font:400 14px system-ui,sans-serif;color:var(--mute);display:block;margin-top:2px}
 .punch{min-height:64px;font-size:19px;font-weight:700;width:100%}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:38px;font-size:14px;padding:0 12px;border-radius:19px}
@@ -237,26 +240,26 @@ task every monday: Update squawk list   (repeating: every day, workdays,
         </section>
         <section class="panel" id="workCard">
           <button type="button" class="cardtoggle" id="wcHead" aria-expanded="true" aria-controls="workCard"><h2 class="cardtitle" style="margin:0">Workday</h2><span class="wcsum" id="wcSum"></span><span class="chev" aria-hidden="true">&#9662;</span></button>
-          <div class="sub" id="otIn" hidden><p class="foot" style="margin:0 0 8px">Outside work hours. The timer is off.</p><button id="otBtn">Start overtime</button></div>
-          <section class="sub" id="donePanel" hidden>
+          <div class="wsub" id="otIn" hidden><p class="foot" style="margin:0 0 8px">Outside work hours. The timer is off.</p><button id="otBtn">Start overtime</button></div>
+          <section class="wsub" id="donePanel" hidden>
             <h2 style="margin:0 0 4px">What got done?</h2>
             <div class="foot" id="doneWhat" style="margin:0"></div>
             <textarea id="doneNote" rows="4" placeholder="Found...&#10;Did...&#10;Parts / refs...&#10;Next..." aria-label="What got done"></textarea>
             <label class="f" style="margin:0">Parts used, one per line (e.g. AN6-10A x2)<textarea id="doneParts" rows="2" aria-label="Parts used"></textarea></label>
             <div class="row"><button class="main" id="doneSave">Save note</button><button id="doneSkip">Skip</button></div>
           </section>
-          <section class="sub now" id="nowPanel">
+          <section class="wsub now" id="nowPanel">
             <div class="run" id="running"></div>
             <button class="main punch" id="punch">New task now</button>
-            <div class="row" id="brkRow" style="margin-top:8px"><button id="brkBtn" style="flex:1">Start break</button><button id="lunchBtn" style="flex:1">Start lunch</button></div>
+            <div class="row" id="brkRow"><button id="brkBtn" style="flex:1">Start break</button><button id="lunchBtn" style="flex:1">Lunch</button></div>
             <div id="whatBox" hidden><label class="f">What are you working on?<input type="text" id="runWhat" placeholder="Type it, or tap one below" enterkeyhint="done"></label></div>
             <div id="partBox" hidden><label class="f" style="margin-top:8px">Part used on this task</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="partIn" placeholder="Part number" autocapitalize="characters" enterkeyhint="done" style="flex:1;min-width:0"><input type="number" id="partQty" min="1" value="1" aria-label="Quantity" style="width:4.5em"><button id="partAdd">Add</button></div><div class="pchips" id="partList"></div></div>
-            <div class="chips" id="chips"></div><div id="chipTools" hidden><button type="button" class="mini" id="chipEdit">Remove suggestions</button></div>
+            <div class="chips" id="chips"></div>
             <button id="stopBtn" hidden>Stop, end of day</button>
-            <button id="wrapBtn" style="margin-top:8px">Wrap up the day</button>
-            <button class="mini" id="otOff" hidden>Done with overtime? Hide the work timer</button>
+            <button id="wrapBtn">Wrap up the day</button>
+            <div class="row" id="nowTools"><span id="chipTools" hidden><button type="button" id="chipEdit">Edit suggestions</button></span><button id="otOff" hidden>End overtime</button></div>
           </section>
-          <section class="sub" id="logPanel">
+          <section class="wsub" id="logPanel">
             <h2>Time log</h2>
             <div class="sum" id="logSum"></div>
             <ul class="log" id="log"></ul>
@@ -266,12 +269,12 @@ task every monday: Update squawk list   (repeating: every day, workdays,
             <div class="row"><button id="copyLog">Copy for timesheet</button></div>
             <p class="msg" id="logMsg" aria-live="polite"></p>
           </section>
-          <section class="sub" id="wrapMini">
+          <section class="wsub" id="wrapMini">
             <div class="cardhead"><h2 style="margin:0">Shutdown</h2><div class="count" id="miniCount"></div></div>
             <p class="foot" id="miniTxt" style="margin:8px 0"></p>
             <div class="row"><button class="main" id="wrapOpenBtn">Wrap up the day</button></div>
           </section>
-          <section class="sub" id="wrapPanel" hidden>
+          <section class="wsub" id="wrapPanel" hidden>
             <div class="cardhead"><h2 style="margin:0" id="wrapTitle">Wrap up the day</h2><button class="mini" id="wrapClose">Close</button></div>
             <ol class="wsteps">
               <li id="wS1"><h3 id="wS1h">Stop the timer</h3><div id="wStopBox"></div></li>
@@ -659,12 +662,12 @@ function renderNow(){
   $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=DEm()&&!overtime?`. It's past ${t12(S().dayEnd)}. Stop it if you're done for the day.`:''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
   $('whatBox').hidden=!run;$('stopBtn').hidden=true;$('wrapBtn').hidden=true;
   {const onBrk=run&&dayDefs().some(d=>d.id!=='meet'&&d.name===run.what),L=dayDefs().find(d=>d.id==='lunch'),lDone=a.some(x=>x.what===L.name),b=pickBreak();
-   $('brkRow').hidden=!!onBrk;$('brkBtn').textContent='Start '+b.name.toLowerCase();$('lunchBtn').hidden=lDone}
+   $('brkRow').hidden=!!onBrk;$('brkBtn').textContent=b.name;$('lunchBtn').hidden=lDone}
   if(run&&document.activeElement!==$('runWhat'))$('runWhat').value=run.what||'';
   const sched=tasksFor(TODAY).filter(x=>!x.done&&catOf(x.cat).id==='work').map(x=>x.t),f=prevFirst();
   const opts=[];const add=(w,c)=>{if(w&&!opts.some(o=>o.w.toLowerCase()===w.toLowerCase())&&!(run&&run.what===w))opts.push({w,c})};
   if(f)add(f,'sched');sched.forEach(w=>add(w,'sched'));recent().forEach(w=>add(w,''));
-  const shown=opts.slice(0,S().sugMax);$('chipTools').hidden=!shown.some(o=>!o.c);$('chipEdit').textContent=chipEditing?'Done removing':'Remove suggestions';
+  const shown=opts.slice(0,S().sugMax);$('chipTools').hidden=!shown.some(o=>!o.c);$('chipEdit').textContent=chipEditing?'Done editing':'Edit suggestions';
   $('chips').innerHTML=shown.map(o=>chipEditing&&!o.c?`<button type="button" class="rm" data-chiprm="${esc(o.w)}" aria-label="Remove ${esc(o.w)} from suggestions">${esc(o.w)} &#10005;</button>`:`<button type="button" class="${o.c}" data-chip="${esc(o.w)}">${esc(o.w)}</button>`).join('');
 }
 $('punch').onclick=()=>punch('');
