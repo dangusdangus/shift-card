@@ -178,7 +178,8 @@ park: Mag timing box                    (parking lot)
 first: Ops check on N123                (tomorrow's first task)
 open: N123 gear swing, rigging done     (open work note, today)
 task: Order brake parts                 (task, no due date)
-task 2026-12-03: Submit expense report  (task with a due date)
+task 2026-12-03: Submit expense report  (task due that day)
+task 2026-12-13..2026-12-20: Big job   (start date, then due date)
 task every monday: Update squawk list   (repeating: every day, workdays,
                                         every monday, monthly 15)</pre>
     </details>
@@ -229,9 +230,9 @@ task every monday: Update squawk list   (repeating: every day, workdays,
           <button id="wrapBtn" style="margin-top:8px">Wrap up the day</button>
           <button class="mini" id="otOff" hidden>Done with overtime? Hide the work timer</button>
         </section>
-        <div class="row" id="otRow" style="margin:-6px 0 18px" hidden><button id="otBtn">Working overtime? Show the work timer</button></div>
+        <div class="row" id="otRow" style="margin:-6px 0 18px" hidden><button id="otBtn">Working overtime? Show the work timer</button><button id="logPeek">Show time log</button></div>
         <div class="row" id="offRow" style="margin:-6px 0 18px" hidden><span class="foot" style="align-self:center;margin:0">Workday prompts are off today.</span><button class="mini" id="offUndo">Turn them back on</button></div>
-        <section class="panel">
+        <section class="panel" id="logPanel">
           <h2>Time log</h2>
           <div class="sum" id="logSum"></div>
           <ul class="log" id="log"></ul>
@@ -257,7 +258,8 @@ task every monday: Update squawk list   (repeating: every day, workdays,
         <section class="panel" id="taskPanel">
           <h2>Tasks</h2>
           <ul class="checks" id="tasks"></ul>
-          <form class="addrow" id="taskForm"><input class="wide" type="text" id="taskIn" placeholder="Add a task" aria-label="New task"><label class="f"><span id="taskDueLbl">Due (optional)</span><input type="date" id="taskDue"></label><label class="f">Repeat<select id="taskRep"><option value="">Never</option><option value="daily">Every day</option><option value="workdays">Workdays</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label><button class="main wide">Add task</button></form>
+          <p class="foot" id="tasksSoon" hidden></p>
+          <form class="addrow" id="taskForm"><input class="wide" type="text" id="taskIn" placeholder="Add a task" aria-label="New task"><label class="f" id="taskStartBox">Start (optional)<input type="date" id="taskStart"></label><label class="f"><span id="taskDueLbl">Due (optional)</span><input type="date" id="taskDue"></label><label class="f">Repeat<select id="taskRep"><option value="">Never</option><option value="daily">Every day</option><option value="workdays">Workdays</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label><button class="main wide">Add task</button></form>
         </section>
       </div>
     </div>
@@ -281,6 +283,10 @@ task every monday: Update squawk list   (repeating: every day, workdays,
         <div class="row"><span id="openDayRow"><button id="openDay">Open this day</button></span><button id="icsAll">Add next 60 days to phone calendar</button></div>
         <form class="addrow" id="evForm"><label class="f wide">Date<input type="date" id="evDate" required></label><label class="f">Start (optional)<input type="time" id="evTime"></label><label class="f">End (optional)<input type="time" id="evEnd"></label><input class="wide" type="text" id="evText" placeholder="Appointment, deadline, interview, flight" aria-label="What" required><div class="wide catsel" id="evCats" role="radiogroup" aria-label="Category"></div><div class="wide"><button type="button" class="mini" id="newCatBtn">+ New category</button><div id="newCatBox" hidden style="margin-top:8px"><input type="text" id="newCatName" placeholder="Category name, like Flying or Health" aria-label="New category name"><div class="pal" id="newCatPal" role="radiogroup" aria-label="Color"></div><div class="row"><button type="button" class="main" id="newCatSave">Add category</button><button type="button" id="newCatCancel">Cancel</button></div></div></div><input class="wide" type="text" id="evLoc" placeholder="Location (optional)" aria-label="Location"><input class="wide" type="text" id="evLink" inputmode="url" placeholder="Meeting link (optional), paste from the email" aria-label="Meeting link"><button class="main wide">Add to schedule</button></form>
         <p class="msg" id="evMsg" aria-live="polite"></p>
+        <details id="ptBox" style="margin-top:12px"><summary>Add a task to this day</summary>
+          <form class="addrow" id="ptForm"><input class="wide" type="text" id="ptIn" placeholder="What needs doing" aria-label="Task" required><label class="f">Start<input type="date" id="ptStart"></label><label class="f">Due<input type="date" id="ptDue"></label><button class="main wide">Add task</button></form>
+          <p class="foot">Leave Due empty for a task due the same day. It shows on Today from the start date until you check it off.</p>
+        </details>
       </section>
     </div>
   </div>
@@ -513,8 +519,8 @@ $('cmdRun').onclick=()=>{
     m=l.match(/^task\s+(every\s*day|daily|workdays|weekdays|every\s+(sun|mon|tue|wed|thu|fri|sat)[a-z]*|weekly|monthly(?:\s+(\d{1,2}))?)\s*:\s*(.+)$/i);
     if(m){const f=m[1].toLowerCase();let r;if(/day|daily/.test(f)&&!m[2]&&!/work|week/.test(f))r={freq:'daily'};else if(/work|weekdays/.test(f))r={freq:'workdays'};else if(m[2])r={freq:'weekly',days:[['sun','mon','tue','wed','thu','fri','sat'].indexOf(m[2].toLowerCase())]};else if(f==='weekly')r={freq:'weekly',days:[parse(TODAY).getDay()]};else{const d=+(m[3]||parse(TODAY).getDate());if(d<1||d>31){bad.push(l);continue}r={freq:'monthly',dom:d}}
       addRecur(m[4].trim(),r,TODAY);done.push('repeating tasks');continue}
-    m=l.match(/^task(?:\s+(\d{4}-\d{2}-\d{2}))?:\s*(.+)$/i);
-    if(m){if(m[1]&&isNaN(parse(m[1]))){bad.push(l);continue}addTask(m[2].trim(),m[1]||'');done.push('tasks');continue}
+    m=l.match(/^task(?:\s+(\d{4}-\d{2}-\d{2})(?:\s*(?:\.\.|to|-)\s*(\d{4}-\d{2}-\d{2}))?)?:\s*(.+)$/i);
+    if(m){if((m[1]&&isNaN(parse(m[1])))||(m[2]&&isNaN(parse(m[2])))){bad.push(l);continue}addTask(m[3].trim(),m[2]||m[1]||'',m[1]||'');done.push('tasks');continue}
     m=l.match(/^(top|goal3|goal6|park|first|open):\s*(.+)$/i);
     if(!m){bad.push(l);continue}
     const kind=m[1].toLowerCase(),v=m[2].trim();
@@ -532,7 +538,18 @@ $('cmdRun').onclick=()=>{
 
 /* ---------- tasks ---------- */
 const tasks=()=>Array.isArray(store.tasks)?store.tasks:[];
-const addTask=(t,due)=>{store.tasks=[...tasks(),{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,due:due||'',done:false,doneOn:''}];persist()};
+const addTask=(t,due,start)=>{due=due||'';start=start||due;if(start&&due&&start>due)[start,due]=[due,start];store.tasks=[...tasks(),{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,start,due,done:false,doneOn:''}];persist()};
+const tStart=x=>x.start||x.due||'',tEnd=x=>x.due||x.start||'';
+const tOn=(x,k)=>!x.done&&tStart(x)&&tStart(x)<=k&&k<=tEnd(x);
+const shortD=k=>parse(k).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const tSpan=x=>{const s=tStart(x),e=tEnd(x);if(!s)return'';return s===e?'due '+shortD(e):`${shortD(s)} to ${shortD(e)}`};
+let tkEdit='';
+const taskEditor=x=>`<div class="addrow" style="grid-column:1/-1;margin-top:6px" data-tform="${esc(x.id)}"><input class="wide" type="text" data-te="t" value="${esc(x.t)}" aria-label="Task"><label class="f">Start<input type="date" data-te="start" value="${esc(x.start||x.due||'')}"></label><label class="f">Due<input type="date" data-te="due" value="${esc(x.due||'')}"></label><div class="row wide"><button type="button" class="main" data-tksave="${esc(x.id)}">Save</button><button type="button" data-tkcancel="1">Cancel</button><button type="button" data-tkdel="${esc(x.id)}">Remove</button></div></div>`;
+function taskAct(b,box){if(b.dataset.tkedit){tkEdit=b.dataset.tkedit;render();return true}
+  if(b.dataset.tkcancel){tkEdit='';render();return true}
+  if(b.dataset.tksave){const f=box.querySelector(`[data-tform="${CSS.escape(b.dataset.tksave)}"]`),g=n=>f.querySelector(`[data-te="${n}"]`).value;const t=g('t').trim();if(!t)return true;let st=g('start'),du=g('due');if(st&&!du)du=st;if(du&&!st)st=du;if(st&&du&&st>du)[st,du]=[du,st];
+    store.tasks=tasks().map(x=>x.id===b.dataset.tksave?{...x,t,start:st,due:du}:x);tkEdit='';persist();render();return true}
+  return false}
 const recurs=()=>Array.isArray(store.recur)?store.recur:[];
 const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const ord=n=>n+(n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th');
@@ -543,29 +560,31 @@ const setRecState=(id,k,v)=>{const all={...(store.recurDone||{})};const m={...(a
 const addRecur=(t,r,start)=>{store.recur=[...recurs(),{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,...r,start:start||TODAY,until:''}];persist()};
 const recurFor=k=>recurs().filter(r=>occurs(r,k)&&recState(r.id,k)!=='skip').map(r=>({id:'R|'+r.id+'|'+k,t:r.t,due:k,done:recState(r.id,k)==='done',doneOn:k,rec:r}));
 let recDel='';
-const tasksFor=k=>[...recurFor(k),...tasks()].filter(x=>x.done?x.doneOn===k:(!x.due||x.due<=k)).sort((a,b)=>(a.done-b.done)||((a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0));
+const tasksFor=k=>[...recurFor(k),...tasks()].filter(x=>x.done?x.doneOn===k:(!tStart(x)||tStart(x)<=k)).sort((a,b)=>(a.done-b.done)||((a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0));
 function renderTasks(){
   const list=tasksFor(cur),work=cur===TODAY&&workOn();
-  $('tasks').innerHTML=list.length?list.map(x=>{const late=!x.done&&x.due&&x.due<cur;const dueTxt=x.due?(x.due===cur?'Due today':late?'Overdue, '+parse(x.due).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''):'';
+  $('tasks').innerHTML=list.length?list.map(x=>{const late=!x.done&&x.due&&x.due<cur;const dueTxt=x.due?(x.due===cur?'Due today':late?'Overdue, due '+shortD(x.due):'Due '+shortD(x.due)+(tStart(x)<x.due?', started '+shortD(tStart(x)):'')):'';if(!x.rec&&tkEdit===x.id)return `<li>${taskEditor(x)}</li>`;
     if(x.rec&&recDel===x.id)return `<li><span></span><span class="w">${esc(x.t)}<small class="loc">${esc(recLabel(x.rec))}</small></span><span class="acts"><button class="mini" data-rskip="${esc(x.id)}">Skip this one</button><button class="mini" data-rstop="${esc(x.id)}">Stop repeating</button><button class="mini" data-rcancel="1">Cancel</button></span></li>`;
-    return `<li class="${x.done?'done':''}"><input type="checkbox" class="chk" data-tk="${esc(x.id)}"${x.done?' checked':''} aria-label="Done"><span class="w">${esc(x.t)}${x.rec?`<span class="rec">&#8635; ${esc(recLabel(x.rec))}</span>`:''}${dueTxt&&!x.rec?`<small class="loc"${late?' style="color:var(--warn)"':''}>${esc(dueTxt)}</small>`:''}</span><span>${work&&!x.done?`<button data-tkstart="${esc(x.id)}">Start</button>`:''}<button data-tkdel="${esc(x.id)}" aria-label="Remove task">&#10005;</button></span></li>`}).join(''):'<li class="empty">No tasks for this day.</li>';
+    return `<li class="${x.done?'done':''}"><input type="checkbox" class="chk" data-tk="${esc(x.id)}"${x.done?' checked':''} aria-label="Done"><span class="w">${esc(x.t)}${x.rec?`<span class="rec">&#8635; ${esc(recLabel(x.rec))}</span>`:''}${dueTxt&&!x.rec?`<small class="loc"${late?' style="color:var(--warn)"':''}>${esc(dueTxt)}</small>`:''}</span><span>${work&&!x.done?`<button data-tkstart="${esc(x.id)}">Start</button>`:''}${x.rec?`<button data-tkdel="${esc(x.id)}" aria-label="Remove task">&#10005;</button>`:`<button class="mini" data-tkedit="${esc(x.id)}">Edit</button>`}</span></li>`}).join(''):'<li class="empty">Nothing on your list today.</li>';
+  {const up=tasks().filter(x=>!x.done&&tStart(x)>cur&&tStart(x)<=addDays(cur,7));$('tasksSoon').textContent=up.length?`Coming up this week: ${up.map(x=>x.t+' ('+shortD(tStart(x))+')').join(', ')}`:'';$('tasksSoon').hidden=!up.length}
 }
 $('tasks').addEventListener('change',e=>{const id=e.target.dataset.tk;if(!id)return;if(id.startsWith('R|')){const[,rid,k]=id.split('|');setRecState(rid,k,e.target.checked?'done':'');render();return}store.tasks=tasks().map(x=>x.id===id?{...x,done:e.target.checked,doneOn:e.target.checked?cur:''}:x);persist();render()});
-$('tasks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+$('tasks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(taskAct(b,$('tasks')))return;
   if(b.dataset.rcancel){recDel='';renderTasks();return}
   if(b.dataset.rskip){const[,rid,k]=b.dataset.rskip.split('|');setRecState(rid,k,'skip');recDel='';render();return}
   if(b.dataset.rstop){const[,rid,k]=b.dataset.rstop.split('|');store.recur=recurs().map(r=>r.id===rid?{...r,until:addDays(k,-1)}:r).filter(r=>!(r.until&&r.until<r.start));persist();recDel='';render();return}
   if(b.dataset.tkdel&&b.dataset.tkdel.startsWith('R|')){recDel=b.dataset.tkdel;renderTasks();return}
   if(b.dataset.tkstart&&b.dataset.tkstart.startsWith('R|')){const x=recurFor(TODAY).find(y=>y.id===b.dataset.tkstart);if(x)punch(x.t);return}
-  if(b.dataset.tkdel){store.tasks=tasks().filter(x=>x.id!==b.dataset.tkdel);persist();render()}else if(b.dataset.tkstart){const x=tasks().find(y=>y.id===b.dataset.tkstart);if(x)punch(x.t)}});
-$('taskRep').addEventListener('change',()=>{$('taskDueLbl').textContent=$('taskRep').value?'Starting':'Due (optional)';if($('taskRep').value&&!$('taskDue').value)$('taskDue').value=cur});
+  if(b.dataset.tkdel){store.tasks=tasks().filter(x=>x.id!==b.dataset.tkdel);tkEdit='';persist();render()}else if(b.dataset.tkstart){const x=tasks().find(y=>y.id===b.dataset.tkstart);if(x)punch(x.t)}});
+$('taskRep').addEventListener('change',()=>{$('taskStartBox').hidden=!!$('taskRep').value;$('taskDueLbl').textContent=$('taskRep').value?'Starting':'Due (optional)';if($('taskRep').value&&!$('taskDue').value)$('taskDue').value=cur});
 $('taskForm').addEventListener('submit',e=>{e.preventDefault();const v=$('taskIn').value.trim();if(!v)return;const rep=$('taskRep').value;
-  if(rep){const st=$('taskDue').value||cur,d=parse(st);addRecur(v,rep==='weekly'?{freq:'weekly',days:[d.getDay()]}:rep==='monthly'?{freq:'monthly',dom:d.getDate()}:{freq:rep},st)}else addTask(v,$('taskDue').value);
-  $('taskIn').value='';$('taskDue').value='';$('taskRep').value='';$('taskDueLbl').textContent='Due (optional)';render();$('taskIn').focus()});
+  if(rep){const st=$('taskDue').value||cur,d=parse(st);addRecur(v,rep==='weekly'?{freq:'weekly',days:[d.getDay()]}:rep==='monthly'?{freq:'monthly',dom:d.getDate()}:{freq:rep},st)}else addTask(v,$('taskDue').value||$('taskStart').value,$('taskStart').value||$('taskDue').value);
+  $('taskIn').value='';$('taskDue').value='';$('taskStart').value='';$('taskStartBox').hidden=false;$('taskRep').value='';$('taskDueLbl').textContent='Due (optional)';render();$('taskIn').focus()});
 
 /* ---------- work window: from settings, unless overtime ---------- */
 let overtime=false;try{overtime=!!(store.prompts&&store.prompts[TODAY]&&store.prompts[TODAY].ot)}catch(e){}
 const workOn=()=>{if(overtime)return true;if(logOf(TODAY).some(x=>!x.end))return true;const m=mins(nowT());return workday(TODAY)&&m>=DSm()&&m<DEm()};
+let logPeek=false;$('logPeek').onclick=()=>{logPeek=!logPeek;render()};
 $('otBtn').onclick=()=>{overtime=true;setPr('ot',1);render()};
 $('otOff').onclick=()=>{const a=[...logOf(TODAY)],r=a.find(x=>!x.end);if(r){r.end=nowT();setLog(TODAY,a.filter(x=>x.end!==x.start||x.what))}overtime=false;setPr('ot',0);if(document.activeElement)document.activeElement.blur();render()};
 $('offUndo').onclick=()=>{setPr('off',false);const o={...(store.daysOff||{})};delete o[TODAY];store.daysOff=o;persist();render()};
@@ -582,7 +601,7 @@ let lastPunch=0;
 const punch=(what='')=>{if(Date.now()-lastPunch<1500)return;lastPunch=Date.now();const a=[...logOf(TODAY)];const t=nowT();a.forEach(x=>{if(!x.end)x.end=t});const keep=a.filter(x=>!(x.start===t&&x.end===t&&!x.what));keep.push({start:t,end:null,what});setLog(TODAY,keep);editing=-1;render();if(!what){$('runWhat').value='';$('runWhat').focus()}};
 const setRunWhat=v=>{const a=[...logOf(TODAY)];const r=a.find(x=>!x.end);if(!r||r.what===v)return;r.what=v;setLog(TODAY,a)};
 function renderNow(){
-  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!inWin);$('otOff').textContent=r?'Done with overtime? Stop the timer and hide it':'Done with overtime? Hide the work timer'}if(!on)return;
+  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('logPanel').hidden=isToday&&!on&&!logPeek;$('logPeek').textContent=logPeek?'Hide time log':'Show time log';$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!inWin);$('otOff').textContent=r?'Done with overtime? Stop the timer and hide it':'Done with overtime? Hide the work timer'}if(!on)return;
   const a=logOf(TODAY),run=a.find(e=>!e.end);
   $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=DEm()&&!overtime?`. It's past ${t12(S().dayEnd)}. Stop it if you're done for the day.`:''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
   $('whatBox').hidden=!run;$('stopBtn').hidden=true;$('wrapBtn').hidden=wrapOpen();
@@ -720,14 +739,14 @@ function renderPlan(){
   $('mTitle').textContent=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
   $('mDows').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div class="dow">${x}</div>`).join('');
   let k=addDays(key(first),-((first.getDay()+6)%7)),html='';
-  for(let i=0;i<42;i++,k=addDays(k,1)){if(i>=35&&k.slice(0,7)!==mView)break;const ev=[...evOf(k),...tasks().filter(x=>x.due===k&&!x.done).map(x=>({text:'Due: '+x.t,task:1}))].filter(e=>!catFilter||(e.cat||'other')===catFilter),d=store.days[k],full=d&&nDone(d)===habits().length;
+  for(let i=0;i<42;i++,k=addDays(k,1)){if(i>=35&&k.slice(0,7)!==mView)break;const ev=[...evOf(k),...tasks().filter(x=>!x.done&&(tEnd(x)===k||tStart(x)===k)).map(x=>({text:(tEnd(x)===k?'Due: ':'Start: ')+x.t,task:1}))].filter(e=>!catFilter||(e.cat||'other')===catFilter),d=store.days[k],full=d&&nDone(d)===habits().length;
     html+=`<button class="day${k.slice(0,7)!==mView?' other':''}${offDay(k)?' off':''}${k===TODAY?' today':''}${k===mSel?' sel':''}${ev.length?' has':''}" data-day="${k}"><b>${parse(k).getDate()}${full?'<span class="dot"></span>':''}</b>${holidayOn(k)?`<span class="hol">${esc(holidayOn(k).name)}</span>`:''}${jewOn(k)?`<span class="hol" style="color:#3b6fb6">${esc(jewOn(k).name)}</span>`:''}${ev.slice(0,3).map(e=>`<span class="ev${e.task?' task':''}" style="--c:${safeColor(catOf(e.cat).color)}">${esc(e.text)}</span>`).join('')}${ev.length>3?`<span class="ev">+${ev.length-3} more</span>`:''}<span class="pips">${ev.slice(0,6).map(e=>`<i style="--c:${safeColor(catOf(e.cat).color)}"></i>`).join('')}</span></button>`}
   $('mGrid').innerHTML=html;
   renderCatRows();renderDayPlan();
   if(!$('evCats').contains(document.activeElement)){const sel=($('evCats').querySelector('input:checked')||{}).value||'other';$('evCats').innerHTML=catPicker('evcat',sel)}
   {const h=holidayOn(mSel);$('evTitle').textContent=longDate(mSel)+(h?`, ${h.name}${h.observed?' (observed)':''}`:'')+(offDay(mSel)?' (day off)':'')}{const w=parse(mSel).getDay(),wk=isWD(w);$('dayOffBtn').hidden=false;$('dayOffBtn').textContent=!offDay(mSel)?'Mark as a day off':wk?'Back to a workday':'Remove day off'}
-  const ev=evOf(mSel),due=tasks().filter(x=>x.due===mSel);$('evList').innerHTML=(ev.length||due.length)?ev.map((e,i)=>`<li style="box-shadow:inset 4px 0 0 ${safeColor(catOf(e.cat).color)};padding-left:10px"><span class="t">${rangeH(e)}</span><span class="w">${evH(e)}<small class="loc"><span class="swatch" style="--c:${safeColor(catOf(e.cat).color)}"></span>${esc(catOf(e.cat).name)}</small></span>${i===evEditing?evEditor(e):''}<span class="acts"${i===evEditing?' hidden':''}><button class="mini" data-evedit="${i}">Edit</button><button class="mini" data-evics="${i}">Add to calendar</button><button class="mini" data-evdel="${i}">Remove</button></span></li>`).join('')+due.map(x=>`<li><span class="t">Task due</span><span class="w"${x.done?' style="text-decoration:line-through;color:var(--mute)"':''}>${esc(x.t)}</span>${x.done?'<span></span>':`<button class="mini" data-tkics="${esc(x.id)}">Remind me</button>`}</li>`).join(''):'<li class="empty">Nothing scheduled.</li>';
-  $('openDayRow').hidden=mSel>TODAY;
+  const ev=evOf(mSel),due=tasks().filter(x=>tOn(x,mSel)||(x.done&&x.doneOn===mSel));$('evList').innerHTML=(ev.length||due.length)?ev.map((e,i)=>`<li style="box-shadow:inset 4px 0 0 ${safeColor(catOf(e.cat).color)};padding-left:10px"><span class="t">${rangeH(e)}</span><span class="w">${evH(e)}<small class="loc"><span class="swatch" style="--c:${safeColor(catOf(e.cat).color)}"></span>${esc(catOf(e.cat).name)}</small></span>${i===evEditing?evEditor(e):''}<span class="acts"${i===evEditing?' hidden':''}><button class="mini" data-evedit="${i}">Edit</button><button class="mini" data-evics="${i}">Add to calendar</button><button class="mini" data-evdel="${i}">Remove</button></span></li>`).join('')+due.map(x=>tkEdit===x.id?`<li>${taskEditor(x)}</li>`:`<li><span class="t"><input type="checkbox" class="chk" data-tk="${esc(x.id)}"${x.done?' checked':''} aria-label="Done"></span><span class="w"${x.done?' style="text-decoration:line-through;color:var(--mute)"':''}>${esc(x.t)}<small class="loc">Task, ${esc(tSpan(x))}</small></span><span class="acts"><button class="mini" data-tkedit="${esc(x.id)}">Edit</button>${x.done?'':`<button class="mini" data-tkics="${esc(x.id)}">Remind me</button>`}</span></li>`).join(''):'<li class="empty">Nothing scheduled.</li>';
+  $('openDayRow').hidden=mSel>TODAY;if(!$('ptBox').contains(document.activeElement)){$('ptStart').value=mSel;if($('ptDue').value&&$('ptDue').value<mSel)$('ptDue').value=''}
   if(document.activeElement!==$('evDate'))$('evDate').value=mSel;
 }
 $('mPrev').onclick=()=>{const[y,m]=mView.split('-').map(Number);mView=key(new Date(y,m-2,1)).slice(0,7);renderPlan()};
@@ -736,7 +755,9 @@ $('mGrid').addEventListener('click',e=>{const b=e.target.closest('[data-day]');i
 $('dayOffBtn').onclick=()=>{const w=parse(mSel).getDay();if(!isWD(w)){const o={...(store.daysOff||{})};if(o[mSel]===true)delete o[mSel];else o[mSel]=true;store.daysOff=o;persist();say('evMsg',o[mSel]?'Marked as a day off.':'Day off removed.');renderPlan();return}const o={...(store.daysOff||{})};const wasWork=workday(mSel);delete o[mSel];store.daysOff=o;if(workday(mSel)===wasWork)o[mSel]=wasWork?true:false;store.daysOff=o;persist();say('evMsg',!workday(mSel)?'Marked as a day off. No workday prompts or reminders that day.':'Back to a workday.');renderPlan()};
 $('openDay').onclick=()=>{cur=mSel;showTab('today')};
 $('evForm').addEventListener('submit',e=>{e.preventDefault();const d=$('evDate').value,t=$('evTime').value,en=$('evEnd').value,x=$('evText').value.trim();if(!d||!x)return;if(t&&en&&mins(en)<=mins(t)){say('evMsg','The end time has to be after the start time.',1);return}const lk=$('evLink').value.trim();if(lk&&!URLRE.test(lk)){say('evMsg','The link has to start with https://',1);return}addEvent(d,t,en,x,$('evLoc').value.trim(),lk,($('evCats').querySelector('input:checked')||{}).value||'');persist();mSel=d;mView=d.slice(0,7);$('evText').value='';$('evLoc').value='';$('evLink').value='';$('evTime').value='';$('evEnd').value='';say('evMsg','');renderPlan()});
-$('evList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+$('ptForm').addEventListener('submit',e=>{e.preventDefault();const t=$('ptIn').value.trim();if(!t)return;const st=$('ptStart').value||mSel,du=$('ptDue').value||st;addTask(t,du,st);$('ptIn').value='';$('ptDue').value='';say('evMsg','Task added.');render()});
+$('evList').addEventListener('change',e=>{const id=e.target.dataset.tk;if(!id)return;store.tasks=tasks().map(x=>x.id===id?{...x,done:e.target.checked,doneOn:e.target.checked?mSel:''}:x);persist();render()});
+$('evList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(taskAct(b,$('evList')))return;if(b.dataset.tkdel){store.tasks=tasks().filter(x=>x.id!==b.dataset.tkdel);tkEdit='';persist();render();return}
   if(b.dataset.evedit!=null){evEditing=+b.dataset.evedit;renderPlan();return}
   if(b.dataset.eecancel){evEditing=-1;say('evMsg','');renderPlan();return}
   if(b.dataset.eesave){const li=b.closest('li'),g=n=>li.querySelector(`[data-ee="${n}"]`).value.trim();const d=g('date'),t=g('time'),en=g('end'),x=g('text'),lk=g('link');
