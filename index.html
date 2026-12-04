@@ -81,6 +81,15 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;
 #workCard>.cardtitle+.sub,#workCard>.cardtitle+.sub[hidden]+.sub{border-top:0;margin-top:4px;padding-top:0}
 .sub h2{font-size:19px;color:color-mix(in srgb,var(--ac) 55%,var(--ink))}
 .sub button.main{background:var(--ac);border-color:var(--ac);color:var(--onAc)}
+
+.cardtoggle{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;min-height:44px}
+.cardtoggle:focus-visible{outline:3px solid var(--hi);outline-offset:4px;border-radius:6px}
+.cardtoggle .wcsum{flex:1;text-align:right;color:var(--mute);font-size:14px}
+.cardtoggle .chev{color:var(--ac);font-size:18px;transition:transform .15s}
+#workCard.collapsed .chev{transform:rotate(-90deg)}
+#workCard.collapsed>.sub{display:none!important}
+#workCard.collapsed{padding-bottom:clamp(10px,1.6vw,16px)}
+#workCard>.cardtoggle+.sub,#workCard>.cardtoggle+.sub[hidden]+.sub,#workCard>.cardtoggle+.sub[hidden]+.sub[hidden]+.sub{border-top:0;margin-top:4px;padding-top:0}
 /* command box */
 .cmdbox{border-color:var(--hi);border-width:2px}
 .cmdbox pre{font-size:13px;color:var(--mute);margin:4px 0;white-space:pre-wrap}
@@ -227,7 +236,8 @@ task every monday: Update squawk list   (repeating: every day, workdays,
           <ul class="sched" id="sched"></ul>
         </section>
         <section class="panel" id="workCard">
-          <h2 class="cardtitle">Workday</h2>
+          <button type="button" class="cardtoggle" id="wcHead" aria-expanded="true" aria-controls="workCard"><h2 class="cardtitle" style="margin:0">Workday</h2><span class="wcsum" id="wcSum"></span><span class="chev" aria-hidden="true">&#9662;</span></button>
+          <div class="sub" id="otIn" hidden><p class="foot" style="margin:0 0 8px">Outside work hours. The timer is off.</p><button id="otBtn">Start overtime</button></div>
           <section class="sub" id="donePanel" hidden>
             <h2 style="margin:0 0 4px">What got done?</h2>
             <div class="foot" id="doneWhat" style="margin:0"></div>
@@ -279,7 +289,7 @@ task every monday: Update squawk list   (repeating: every day, workdays,
             <p class="msg" id="wrapMsg" aria-live="polite"></p>
           </section>
         </section>
-        <div class="row" id="otRow" style="margin:-6px 0 18px" hidden><button id="otBtn">Working overtime? Show the work timer</button><button id="logPeek">Show workday</button></div>
+        
         <div class="row" id="offRow" style="margin:-6px 0 18px" hidden><span class="foot" style="align-self:center;margin:0">Workday prompts are off today.</span><button class="mini" id="offUndo">Turn them back on</button></div>
         <section class="panel" id="pickPanel" hidden>
           <h2>Parts to pick</h2>
@@ -625,9 +635,9 @@ $('taskForm').addEventListener('submit',e=>{e.preventDefault();const v=$('taskIn
 /* ---------- work window: from settings, unless overtime ---------- */
 let overtime=false;try{overtime=!!(store.prompts&&store.prompts[TODAY]&&store.prompts[TODAY].ot)}catch(e){}
 const workOn=()=>{if(overtime)return true;if(logOf(TODAY).some(x=>!x.end))return true;const m=mins(nowT());return workday(TODAY)&&m>=DSm()&&m<DEm()};
-let logPeek=false;$('logPeek').onclick=()=>{logPeek=!logPeek;render()};
-$('otBtn').onclick=()=>{overtime=true;setPr('ot',1);render()};
-$('otOff').onclick=()=>{const a=[...logOf(TODAY)],r=a.find(x=>!x.end);if(r){r.end=nowT();setLog(TODAY,a.filter(x=>x.end!==x.start||x.what))}overtime=false;setPr('ot',0);if(document.activeElement)document.activeElement.blur();render()};
+let wcOpen=null,wcDay='';$('wcHead').onclick=()=>{const open=!$('workCard').classList.contains('collapsed');wcOpen=!open;wcDay=cur;render()};
+$('otBtn').onclick=()=>{overtime=true;setPr('ot',1);wcOpen=null;render()};
+$('otOff').onclick=()=>{const a=[...logOf(TODAY)],r=a.find(x=>!x.end);if(r){r.end=nowT();setLog(TODAY,a.filter(x=>x.end!==x.start||x.what))}overtime=false;setPr('ot',0);wcOpen=null;if(document.activeElement)document.activeElement.blur();render()};
 $('offUndo').onclick=()=>{setPr('off',false);const o={...(store.daysOff||{})};delete o[TODAY];store.daysOff=o;persist();render()};
 
 /* ---------- today: now, chips, schedule ---------- */
@@ -642,7 +652,9 @@ let lastPunch=0;
 const punch=(what='')=>{if(Date.now()-lastPunch<1500)return;lastPunch=Date.now();const a=[...logOf(TODAY)];const t=nowT();a.forEach(x=>{if(!x.end)x.end=t});const keep=a.filter(x=>!(x.start===t&&x.end===t&&!x.what));keep.push({start:t,end:null,what});setLog(TODAY,keep);editing=-1;render();if(!what){$('runWhat').value='';$('runWhat').focus()}};
 const setRunWhat=v=>{const a=[...logOf(TODAY)];const r=a.find(x=>!x.end);if(!r||r.what===v)return;r.what=v;setLog(TODAY,a)};
 function renderNow(){
-  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('workCard').hidden=isToday&&!on&&!logPeek&&!wrapOpen();$('logPeek').textContent=logPeek?'Hide workday':'Show workday';$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!inWin);$('otOff').textContent=r?'Done with overtime? Stop the timer and hide it':'Done with overtime? Hide the work timer'}if(!on)return;
+  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('otIn').hidden=!isToday||on;
+  {const auto=!isToday||on||wrapOpen(),open=wcOpen===null?auto:wcOpen;$('workCard').classList.toggle('collapsed',!open);$('wcHead').setAttribute('aria-expanded',open);
+   const r=logOf(cur).find(x=>!x.end),st=logStats(cur),p=isToday?pr().wrap:'';$('wcSum').textContent=r?(r.what||'Untitled task')+', since '+t12(r.start):(st.total?'Logged '+dur(st.total):isToday?(workday(TODAY)?'Nothing logged':'Day off'):'')+(p==='done'?' · wrapped up':'')}$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!inWin);$('otOff').textContent=r?'End overtime and stop the timer':'End overtime'}if(!on)return;
   const a=logOf(TODAY),run=a.find(e=>!e.end);
   $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=DEm()&&!overtime?`. It's past ${t12(S().dayEnd)}. Stop it if you're done for the day.`:''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
   $('whatBox').hidden=!run;$('stopBtn').hidden=true;$('wrapBtn').hidden=true;
@@ -1017,6 +1029,7 @@ $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act],[da
 
 /* ---------- render ---------- */
 function render(){
+  if(wcDay!==cur){wcOpen=null;wcDay=cur}
   autoStop();renderAlert();
   $('streak').textContent=streak();
   $('date').textContent=(cur===TODAY?'Today, ':'')+parse(cur).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});$('next').disabled=cur>=TODAY;
