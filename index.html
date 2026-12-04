@@ -45,7 +45,7 @@ label.f{display:grid;gap:6px;font-weight:600;font-size:15px}.hint{font-weight:40
 .view[hidden],[hidden]{display:none!important}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row input{flex:1}
 .foot{color:var(--mute);font-size:14px;margin:6px 0 0}li.empty{display:block!important;color:var(--mute);font-size:15px;padding:6px 0;border:0!important}
-@media(max-width:600px){.bar2{flex-direction:column}.tabs button{flex:1}}
+@media(max-width:600px){.bar2{flex-direction:row;flex-wrap:wrap}.bar2 .tabs{flex:1 1 100%}.bar2 .cmd{flex:1}.tabs button{flex:1}}
 ul{list-style:none;margin:0;padding:0}
 details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:40px;display:flex;align-items:center}
 .datenav{display:flex;align-items:center;gap:6px;margin-bottom:14px}.datenav button{width:44px;padding:0}.datenav .d{font:700 22px "Arial Narrow","Roboto Condensed",Arial,sans-serif;flex:1;text-align:center}
@@ -76,6 +76,16 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;
 .addrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.addrow .wide{grid-column:1/-1}
 .sum{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin:4px 0 8px}.sum b{font-variant-numeric:tabular-nums}
 /* shutdown card */
+.wsteps{list-style:none;margin:8px 0 0;padding:0;counter-reset:w}
+.wsteps>li{counter-increment:w;padding:10px 0 12px 40px;position:relative;border-bottom:1px dashed var(--line)}
+.wsteps>li::before{content:counter(w);position:absolute;left:0;top:9px;width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px}
+.wsteps>li.done::before{content:"\2713";background:var(--ok);border-color:var(--ok);color:#fff}
+.wsteps>li.done{color:var(--mute)}
+.wsteps h3{margin:2px 0 6px;font-size:16px}
+.wsteps textarea,.wsteps input[type=text]{width:100%;box-sizing:border-box;font:inherit;padding:8px;margin:0 0 8px}
+.log li.tap{cursor:pointer}.log li.tap .chev{color:var(--mute);font-size:22px;padding:0 4px}
+.log li.more{display:block;border-bottom:1px dashed var(--line)}
+button.gear{font-size:20px;min-width:48px;padding:0 12px}
 .cardhead{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:4px}
 .count{font-size:15px;color:var(--mute)}.count b{color:var(--ink)}
 .item{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 2px;min-height:54px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px dashed var(--line);border-radius:0}
@@ -141,7 +151,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;
 .alert .mini{background:#fff;color:#1b2530;border-color:#1b2530}
 .mini{min-height:36px;font-size:14px;padding:0 10px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-@media(prefers-reduced-motion:no-preference){.item.on .stamp{animation:stamp .25s ease-out}@keyframes stamp{from{transform:scale(1.6) rotate(-4deg);opacity:0}}}
+@media(prefers-reduced-motion:no-preference){.item.on.just .stamp{animation:stamp .25s ease-out}@keyframes stamp{from{transform:scale(1.6) rotate(-4deg);opacity:0}}}
 </style>
 </head>
 <body>
@@ -150,7 +160,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;
   <div class="top"><h1>Shift card</h1><div class="streak"><b id="streak">0</b><span>workdays in a row, fully signed</span></div></div>
   <div class="bar2">
     <nav class="tabs" role="tablist"><button role="tab" data-tab="today" aria-selected="true">Today</button><button role="tab" data-tab="plan" aria-selected="false">Plan</button><button role="tab" data-tab="review" aria-selected="false">Review</button></nav>
-    <button class="cmd" id="cmdToggle" aria-expanded="false">Paste from Claude</button>
+    <button class="cmd" id="cmdToggle" aria-expanded="false">Paste from Claude</button><button class="gear" id="gearBtn" aria-label="Settings" title="Settings">&#9881;</button>
   </div>
 
   <section class="panel cmdbox" id="cmdBox" hidden>
@@ -179,6 +189,12 @@ task every monday: Update squawk list   (repeating: every day, workdays,
     <div class="datenav"><button id="prev" aria-label="Previous day">&#8249;</button><div class="d" id="date"></div><button id="next" aria-label="Next day">&#8250;</button></div>
     <div class="grid">
       <div>
+        <section class="panel" id="wrapPanel" hidden>
+          <div class="cardhead"><h2 style="margin:0">Wrap up the day</h2><button class="mini" id="wrapClose">Close</button></div>
+          <ol class="wsteps" id="wrapSteps"></ol>
+          <div class="row"><button class="main" id="wrapDone">Done for the day</button></div>
+          <p class="msg" id="wrapMsg" aria-live="polite"></p>
+        </section>
         <section class="panel" id="donePanel" hidden>
           <h2 style="margin:0 0 4px">What got done?</h2>
           <div class="foot" id="doneWhat" style="margin:0"></div>
@@ -195,6 +211,7 @@ task every monday: Update squawk list   (repeating: every day, workdays,
           <div id="partBox" hidden><label class="f" style="margin-top:8px">Part used on this task</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="partIn" placeholder="Part number" autocapitalize="characters" enterkeyhint="done" style="flex:1;min-width:0"><input type="number" id="partQty" min="1" value="1" aria-label="Quantity" style="width:4.5em"><button id="partAdd">Add</button></div><div class="pchips" id="partList"></div></div>
           <div class="chips" id="chips"></div><div id="chipTools" hidden><button type="button" class="mini" id="chipEdit">Remove suggestions</button></div>
           <button id="stopBtn" hidden>Stop, end of day</button>
+          <button id="wrapBtn" style="margin-top:8px">Wrap up the day</button>
           <button class="mini" id="otOff" hidden>Done with overtime? Hide the work timer</button>
         </section>
         <div class="row" id="otRow" style="margin:-6px 0 18px" hidden><button id="otBtn">Working overtime? Show the work timer</button></div>
@@ -263,28 +280,13 @@ task every monday: Update squawk list   (repeating: every day, workdays,
     </div>
   </div>
 
-  <!-- REVIEW -->
-  <div class="view" id="v-review" hidden>
-    <div class="grid">
-      <div>
-        <section class="panel"><h2>This week's top three</h2><ul class="checks" id="top3"></ul><p class="foot">Three things. Everything else goes in the parking lot.</p></section>
-        <div id="horizons"></div>
-      </div>
-      <div>
+  <!-- SETTINGS -->
+  <div class="view" id="v-settings" hidden>
+    <div class="grid"><div>
         <section class="panel">
-          <h2>Last four weeks</h2>
-          <div class="strip" id="dows"></div><div class="strip" id="strip" style="margin-top:5px"></div>
-          <div class="legend"><span><i style="background:var(--ok)"></i>All signed</span><span><i style="background:var(--okBg)"></i>Partly</span><span><i style="background:var(--miss)"></i>Workday, nothing logged</span></div>
-          <p class="foot">Tap a day to open it.</p>
-        </section>
-        <section class="panel"><h2>Parking lot</h2><ul class="checks" id="park"></ul>
-          <form class="row" id="parkForm"><input type="text" id="parkIn" placeholder="An idea or project for later" aria-label="Add to parking lot"><button class="main">Add</button></form>
-          <p class="foot">Look at it on Fridays, not during the week.</p></section>
-        <section class="panel">
-          <h2>Settings and data</h2>
+          <div class="cardhead"><h2 style="margin:0">Settings</h2><button class="mini" id="setBack">Back</button></div>
           <p class="foot" style="margin-top:0">Everything stays on this device. Nothing is sent anywhere.</p>
-          <div class="row"><button id="copySum">Copy summary for Claude</button></div>
-          <div class="row"><button id="icsShut">Add weekday 4:20 pm shutdown reminder to phone calendar</button></div>
+                    <div class="row"><button id="icsShut">Add weekday 4:20 pm shutdown reminder to phone calendar</button></div>
           <p class="foot">Calendar files download to your phone. Tap the download and open it with your calendar app. The calendar sends the alerts, even when this app is closed.</p>
           <div class="row"><button id="dl">Download backup</button><button id="restoreBtn">Restore backup</button><input type="file" id="restore" accept=".json,application/json" hidden></div>
           <p class="msg" id="dataMsg" aria-live="polite"></p>
@@ -315,6 +317,27 @@ task every monday: Update squawk list   (repeating: every day, workdays,
             <div class="row"><button class="main" id="saveHabits">Save checklist</button></div>
           </details>
         </section>
+      </div></div>
+  </div>
+
+  <!-- REVIEW -->
+  <div class="view" id="v-review" hidden>
+    <div class="grid">
+      <div>
+        <section class="panel"><h2>This week's top three</h2><ul class="checks" id="top3"></ul><p class="foot">Three things. Everything else goes in the parking lot.</p></section>
+        <div id="horizons"></div>
+      </div>
+      <div>
+        <section class="panel">
+          <h2>Last four weeks</h2>
+          <div class="strip" id="dows"></div><div class="strip" id="strip" style="margin-top:5px"></div>
+          <div class="legend"><span><i style="background:var(--ok)"></i>All signed</span><span><i style="background:var(--okBg)"></i>Partly</span><span><i style="background:var(--miss)"></i>Workday, nothing logged</span></div>
+          <p class="foot">Tap a day to open it.</p>
+          <div class="row"><button id="copySum">Copy summary for Claude</button></div><p class="msg" id="sumMsg" aria-live="polite"></p>
+        </section>
+        <section class="panel"><h2>Parking lot</h2><ul class="checks" id="park"></ul>
+          <form class="row" id="parkForm"><input type="text" id="parkIn" placeholder="An idea or project for later" aria-label="Add to parking lot"><button class="main">Add</button></form>
+          <p class="foot">Look at it on Fridays, not during the week.</p></section>
       </div>
     </div>
   </div>
@@ -392,7 +415,19 @@ const pickItems=()=>{const out=[];for(let i=13;i>=0;i--){const k=addDays(TODAY,-
 function renderPick(){const it=pickItems().filter(o=>!o.x.p||o.k===TODAY);const open=it.filter(o=>!o.x.p).length;$('pickPanel').hidden=!(cur===TODAY&&it.length);if($('pickPanel').hidden)return;
   $('pickList').innerHTML=it.map(o=>`<li class="${o.x.p?'done':''}"><input type="checkbox" class="chk" data-pk="${o.k}|${o.ei}|${o.pi}"${o.x.p?' checked':''} aria-label="Picked"><span class="w" style="font-family:ui-monospace,Menlo,monospace">${esc(o.x.pn)}${o.x.q>1?' x'+o.x.q:''}<small class="loc" style="font-family:system-ui,sans-serif">${esc(o.what||'Untitled')}${o.k!==TODAY?', '+parse(o.k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):''}</small></span><span></span></li>`).join('');
   $('pickPanel').querySelector('h2').textContent=open?`Parts to pick (${open})`:'Parts to pick, all done'}
-function renderDone(){if($('donePanel').contains(document.activeElement))return;const e=cur===TODAY?askEntry():null;$('donePanel').hidden=!e;if(!e){if(store.noteAsk&&!askEntry()){delete store.noteAsk;persist()}return}
+const wrapOpen=()=>cur===TODAY&&pr().wrap==='open';
+const lastWork=()=>{const a=logOf(TODAY);return [...a].reverse().find(x=>x.end&&!dayDefs().some(d=>d.name===x.what))||null};
+function renderWrap(){const on=wrapOpen();$('wrapPanel').hidden=!on;if(!on)return;if($('wrapSteps').contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return;
+  const a=logOf(TODAY),run=a.find(x=>!x.end),d=dayOf(TODAY),lw=lastWork(),w=firstWho(TODAY),hs=habits(),nd=nDone(d),st=[];
+  st.push(run?`<li><h3>Stop the timer</h3><p class="foot" style="margin:0 0 8px">${esc(run.what||'Untitled task')}, running since ${t12(run.start)}.</p><div class="row"><input type="time" id="wStopAt" value="${nowT()}" style="width:auto"><button class="main" id="wStop">Stop at this time</button></div></li>`
+    :`<li class="done"><h3>Timer stopped</h3>${a.length?`<p class="foot" style="margin:0">Last entry ended at ${t12(a[a.length-1].end)}.</p>`:''}</li>`);
+  const needNote=lw&&!lw.note&&!lw.wskip;
+  st.push(needNote&&!run?`<li><h3>What got done on ${esc(lw.what||'the last task')}?</h3><textarea id="wNote" rows="3" placeholder="Found...&#10;Did...&#10;Next..."></textarea><textarea id="wParts" rows="2" placeholder="Parts used, one per line (e.g. AN6-10A x2)" style="font:13px ui-monospace,Menlo,monospace">${esc(partsTxt(lw.parts))}</textarea><div class="row"><button class="main" id="wNoteSave">Save</button><button id="wNoteSkip">Skip</button></div></li>`
+    :`<li class="${run?'':'done'}"><h3>Note what got done</h3>${run?'<p class="foot" style="margin:0">After you stop the timer.</p>':''}</li>`);
+  st.push(`<li class="${d.first?'done':''}"><h3>Open work and ${esc(w)} first task</h3><textarea id="wOpen" rows="3" placeholder="One line per job: where it stands, the next step">${esc(d.openwork||'')}</textarea><input type="text" id="wFirst" placeholder="${esc(w[0].toUpperCase()+w.slice(1))} first task" value="${esc(d.first||'')}"></li>`);
+  st.push(`<li class="${nd===hs.length?'done':''}"><h3>Shutdown checklist</h3><p class="foot" style="margin:0 0 8px">${nd} of ${hs.length} signed.</p>${nd<hs.length?'<button id="wList">Go to the checklist</button>':''}</li>`);
+  $('wrapSteps').innerHTML=st.join('')}
+function renderDone(){if($('donePanel').contains(document.activeElement))return;const busy=wrapOpen()||(!$('alert').hidden&&!$('alert').classList.contains('ok'));const e=cur===TODAY&&!busy?askEntry():null;$('donePanel').hidden=!e;if(!e){if(store.noteAsk&&!askEntry()){delete store.noteAsk;persist()}return}
   $('doneWhat').textContent=`${e.what||'Untitled task'}, ${t12(e.start)} to ${t12(e.end)}`;$('doneParts').value=partsTxt(e.parts)}
 const evOf=k=>Array.isArray(store.events[k])?store.events[k]:[];
 const splitLoc=x=>{const i=x.lastIndexOf(' @ ');return i>0?[x.slice(0,i).trim(),x.slice(i+3).trim()]:[x,'']};
@@ -417,7 +452,8 @@ const nowT=()=>hm(new Date());
 
 /* ---------- tabs and command box ---------- */
 let tab='today';
-const showTab=t=>{tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));['today','plan','review'].forEach(v=>$('v-'+v).hidden=v!==t);try{localStorage.setItem('shiftcard.tab',t)}catch(e){}render()};
+const showTab=t=>{tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));['today','plan','review','settings'].forEach(v=>$('v-'+v).hidden=v!==t);try{localStorage.setItem('shiftcard.tab',t)}catch(e){}render()};
+$('gearBtn').onclick=()=>showTab(tab==='settings'?'today':'settings');$('setBack').onclick=()=>showTab('today');
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
 const toggleCmd=open=>{$('cmdBox').hidden=!open;$('cmdToggle').setAttribute('aria-expanded',String(open));if(open)$('cmdIn').focus()};
 $('cmdToggle').onclick=()=>toggleCmd($('cmdBox').hidden);$('cmdClose').onclick=()=>toggleCmd(false);
@@ -502,7 +538,7 @@ function renderNow(){
   const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=360&&m<990;$('otOff').hidden=!(overtime&&!r&&!inWin)}if(!on)return;
   const a=logOf(TODAY),run=a.find(e=>!e.end);
   $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=990&&!overtime?'. It\'s past 4:30. Stop it if you\'re done for the day.':''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
-  $('whatBox').hidden=!run;$('stopBtn').hidden=!run;
+  $('whatBox').hidden=!run;$('stopBtn').hidden=true;$('wrapBtn').hidden=wrapOpen();
   {const onBrk=run&&dayDefs().some(d=>d.id!=='meet'&&d.name===run.what),L=dayDefs().find(d=>d.id==='lunch'),lDone=a.some(x=>x.what===L.name),b=pickBreak();
    $('brkRow').hidden=!!onBrk;$('brkBtn').textContent='Start '+b.name.toLowerCase();$('lunchBtn').hidden=lDone}
   if(run&&document.activeElement!==$('runWhat'))$('runWhat').value=run.what||'';
@@ -523,6 +559,15 @@ $('partList').addEventListener('click',e=>{const b=e.target.closest('[data-prm]'
 $('pickList').addEventListener('change',e=>{const id=e.target.dataset.pk;if(!id)return;const[k,ei,pi]=id.split('|');const a=[...logOf(k)],x=a[+ei]&&a[+ei].parts&&a[+ei].parts[+pi];if(!x)return;if(e.target.checked)x.p=1;else delete x.p;store.logs[k]=a;persist();renderPick();renderLog()});
 $('pickCopy').onclick=()=>{const it=pickItems().filter(o=>!o.x.p);if(!it.length){say('pickMsg','Nothing left to pick.');return}copyText(it.map(o=>`${o.x.pn}  x${o.x.q}  (${o.what||'Untitled'}, ${o.k})`).join('\n'),'pickMsg')};
 $('doneSkip').onclick=()=>{delete store.noteAsk;persist();$('doneNote').value='';if(document.activeElement)document.activeElement.blur();render()};
+$('wrapBtn').onclick=()=>{setPr('wrap','open');render();window.scrollTo({top:0,behavior:'smooth'})};
+$('wrapClose').onclick=()=>{setPr('wrap','closed');render()};
+$('wrapDone').onclick=()=>{const run=logOf(TODAY).find(x=>!x.end);if(run){say('wrapMsg','Stop the timer first.',1);return}setPr('wrap','done');ackText=`Done. See you ${firstWho(TODAY).replace(/'s$/,'')}.`;ackUntil=Date.now()+2500;render();setTimeout(renderAlert,2600)};
+$('wrapSteps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='wStop'){const t=$('wStopAt').value,a=[...logOf(TODAY)],run=a.find(x=>!x.end);if(!run)return;if(!t||mins(t)<mins(run.start)||mins(t)>mins(nowT())){$('wStopAt').focus();say('wrapMsg','Pick a time between the start and now.',1);return}run.end=t;say('wrapMsg','');setLog(TODAY,a.filter(x=>x.end!==x.start||x.what));if(store.noteAsk)delete store.noteAsk;persist();render()}
+  else if(b.id==='wNoteSave'||b.id==='wNoteSkip'){const lw=lastWork();if(!lw)return;if(b.id==='wNoteSave'){const v=$('wNote').value.trim(),ps=txtParts($('wParts').value,lw.parts);if(v)lw.note=v;if(ps.length)lw.parts=ps;if(!v&&!ps.length){$('wNote').focus();return}}else lw.wskip=1;delete store.noteAsk;persist();render()}
+  else if(b.id==='wList'){const c=$('list').closest('section');c.scrollIntoView({behavior:'smooth',block:'start'})}});
+$('wrapSteps').addEventListener('input',e=>{if(e.target.id==='wOpen')setDay(TODAY,{openwork:e.target.value});if(e.target.id==='wFirst')setDay(TODAY,{first:e.target.value});renderCard()});
+$('wrapSteps').addEventListener('focusout',e=>{if(e.target.id==='wFirst'||e.target.id==='wOpen')setTimeout(()=>{if(!$('wrapSteps').contains(document.activeElement))renderWrap()},50)});
 $('stopBtn').onclick=()=>{const a=[...logOf(TODAY)];a.forEach(x=>{if(!x.end)x.end=nowT()});setLog(TODAY,a);render()};
 let whatT;
 $('runWhat').addEventListener('input',e=>{clearTimeout(whatT);const v=e.target.value;whatT=setTimeout(()=>{setRunWhat(v.trim());renderLog()},600)});
@@ -538,17 +583,21 @@ function renderSched(){
 /* ---------- today: time log ---------- */
 const logStats=k=>{const a=logOf(k),live=k===TODAY;let total=0,gaps=0;a.forEach((e,i)=>{const end=e.end||(live?nowT():e.start);total+=Math.max(0,mins(end)-mins(e.start));if(i>0&&a[i-1].end&&mins(e.start)>mins(a[i-1].end))gaps+=mins(e.start)-mins(a[i-1].end)});return{total,gaps,n:a.length}};
 function renderLog(){
-  const a=logOf(cur),live=cur===TODAY;let rows='';
+  const a=logOf(cur),live=cur===TODAY;let rows='';const cut=(logAll||editing>=0||a.length<=4)?0:a.length-3;
+  if(cut)rows+=`<li class="more"><button class="mini" data-more="1">Show ${cut} earlier entr${cut>1?'ies':'y'}</button></li>`;
   a.forEach((e,i)=>{
     const end=e.end||(live?nowT():e.start),d=Math.max(0,mins(end)-mins(e.start));
     if(i>0){const pe=a[i-1].end;if(pe&&mins(e.start)>mins(pe))rows+=`<li class="gap"><span class="t">${t12(pe)}</span><span class="w">${dur(mins(e.start)-mins(pe))} not logged</span><button class="mini" data-fill="${i}">Add to ${esc(a[i-1].what||'previous entry')}</button><button class="mini" data-pull="${i}">Start ${esc(e.what||'next entry')} at ${t12(pe)}</button></li>`}
     rows+=i===editing?`<li><div class="ed"><label class="f">From<input type="time" data-ef="start" value="${esc(e.start)}"></label><label class="f">To<input type="time" data-ef="end" value="${esc(e.end||'')}"${e.end?'':' disabled'}></label>${(cur===TODAY&&(!e.end||i===a.length-1))?`<label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" data-ef="running"${e.end?'':' checked'}> Still running</label>`:''}<input type="text" data-ef="what" value="${esc(e.what)}" aria-label="What"><textarea data-ef="note" rows="3" placeholder="What got done (optional)" aria-label="Note" style="grid-column:1/-1;font:inherit;padding:8px">${esc(e.note||'')}</textarea><textarea data-ef="parts" rows="2" placeholder="Parts used, one per line (e.g. AN6-10A x2)" aria-label="Parts" style="grid-column:1/-1;font:13px ui-monospace,Menlo,monospace;padding:8px">${esc(partsTxt(e.parts))}</textarea><button class="main" data-save="${i}">Save</button><button data-cancel="1">Cancel</button><button data-del="${i}" style="grid-column:1/-1;color:var(--warn);border-color:var(--warn)">Delete entry</button></div></li>`
-      :`<li class="${e.end?'':'running'}"><span class="t">${t12(e.start)}<small>${dur(d)}</small></span><span class="w">${e.what?esc(e.what):'<em>Untitled</em>'}${e.note?`<small class="note">${esc(e.note)}</small>`:''}${e.parts&&e.parts.length?`<small class="parts">Parts: ${e.parts.map(x=>esc(x.pn)+(x.q>1?' x'+x.q:'')+(x.p?' &#10003;':'')).join(', ')}</small>`:''}</span><button data-edit="${i}">Edit</button></li>`;
+      :i<cut?'':`<li class="tap ${e.end?'':'running'}" data-edit="${i}" role="button" tabindex="0" aria-label="Edit ${esc(e.what||'entry')}"><span class="t">${t12(e.start)}<small>${dur(d)}</small></span><span class="w">${e.what?esc(e.what):'<em>Untitled</em>'}${e.note?`<small class="note">${esc(e.note)}</small>`:''}${e.parts&&e.parts.length?`<small class="parts">Parts: ${e.parts.map(x=>esc(x.pn)+(x.q>1?' x'+x.q:'')+(x.p?' &#10003;':'')).join(', ')}</small>`:''}</span><span class="chev" aria-hidden="true">&#8250;</span></li>`;
   });
+  if(logAll&&a.length>4&&editing<0)rows+=`<li class="more"><button class="mini" data-more="0">Show fewer</button></li>`;
   $('log').innerHTML=rows||'<li class="empty">No entries yet.</li>';
   const s=logStats(cur);$('logSum').innerHTML=s.n?`<span>Logged <b>${dur(s.total)}</b></span><span>Gaps <b>${dur(s.gaps)}</b></span>`:'';
 }
-$('log').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=[...logOf(cur)];
+let logAll=false;
+$('log').addEventListener('click',e=>{const b=e.target.closest('button,li[data-edit]');if(!b)return;if(b.tagName==='LI'&&e.target.closest('input,textarea,label'))return;const a=[...logOf(cur)];
+  if(b.dataset.more!=null){logAll=b.dataset.more==='1';renderLog();return}
   if(b.dataset.edit!=null){editing=+b.dataset.edit;renderLog();return}
   if(b.dataset.cancel){editing=-1;say('logMsg','');renderLog();return}
   if(b.dataset.pull!=null){const i=+b.dataset.pull;if(a[i-1]&&a[i]&&a[i-1].end){a[i]={...a[i],start:a[i-1].end};setLog(cur,a);render()}return}
@@ -556,6 +605,7 @@ $('log').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.del!=null){const i=+b.dataset.del,gone=a[i],prev=a[i-1];if(prev&&gone&&prev.end===gone.start)a[i-1]={...prev,end:gone.end||null};a.splice(i,1);editing=-1;setLog(cur,a);render();return}
   if(b.dataset.save!=null){const li=b.closest('li'),g=n=>li.querySelector(`[data-ef="${n}"]`).value;const rc=li.querySelector('[data-ef="running"]'),isRun=!!(rc&&rc.checked);const s0=g('start'),e0=isRun?'':g('end');if(isRun&&a.some((x,j)=>j!==+b.dataset.save&&!x.end)){say('logMsg','Another entry is already running. Stop it first.',1);return}if(isRun&&mins(s0)>mins(nowT())){say('logMsg','A running entry can\'t start in the future.',1);return}if(!s0)return;if(rc&&!isRun&&!e0){say('logMsg','Add an end time, or check Still running.',1);return}if(e0&&mins(e0)<=mins(s0)){say('logMsg','The end time has to be after the start time.',1);return}{const o=a[+b.dataset.save]||{},n=g('note').trim();const ps=txtParts(g('parts'),o.parts);a[+b.dataset.save]={start:s0,end:e0||null,what:g('what').trim(),...(n?{note:n}:{}),...(ps.length?{parts:ps}:{}),...(o.asked?{asked:1}:{})}}editing=-1;say('logMsg','');setLog(cur,a);render()}});
 $('addForm').addEventListener('submit',e=>{e.preventDefault();const f=$('addFrom').value,t=$('addTo').value;if(!f||!t)return;if(mins(t)<=mins(f)){say('logMsg','The end time has to be after the start time.',1);return}setLog(cur,[...logOf(cur),{start:f,end:t,what:$('addWhat').value.trim()}]);$('addFrom').value=t;$('addTo').value='';$('addWhat').value='';say('logMsg','');render()});
+$('log').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('li[data-edit]')){e.preventDefault();e.target.click()}});
 $('log').addEventListener('change',e=>{if(e.target.dataset.ef!=='running')return;const t=e.target.closest('li').querySelector('[data-ef="end"]');t.disabled=e.target.checked;if(e.target.checked)t.value='';else t.focus()});
 $('jewOn').onchange=e=>{store.config=store.config||{};store.config.jewish=e.target.checked;persist();say('jewMsg',e.target.checked?'Showing Jewish holidays.':'Hidden.')};
 $('jewIcs').onclick=()=>{store.config=store.config||{};const was=store.config.jewish;store.config.jewish=true;const evs=[];for(let i=0;i<366;i++){const k=addDays(TODAY,i),j=jewOn(k);if(j&&(j.start||/day 2|Simchat|Last day|day 8/.test(j.name)))evs.push({k,e:{text:j.name+(j.start?' (starts at sundown the night before)':'')}})}store.config.jewish=was;
@@ -566,10 +616,11 @@ $('copyLog').onclick=()=>{const a=logOf(cur);copyText([cur,...a.map(e=>`${t12(e.
 const hint=(h,d)=>{if(h.id==='time'){const s=logStats(cur);return s.n?`${dur(s.total)} logged, ${dur(s.gaps)} in gaps`:'Nothing in the time log yet'}if(h.id==='open'){const n=(d.openwork||'').split('\n').filter(x=>x.trim()).length;return n?`${n} open job${n>1?'s':''} noted below`:''}if(h.id==='first')return d.first?`Set: ${d.first}`:'';return''};
 function renderCard(){
   const d=dayOf(cur),hs=habits();$('count').innerHTML=`<b>${nDone(d)}</b> of ${hs.length} signed`;
-  $('list').innerHTML=hs.map(h=>{const v=d.checks&&d.checks[h.id],on=v===true,na=v==='na',hn=hint(h,d);return `<li><button type="button" class="item${on?' on':''}${na?' na':''}" data-h="${esc(h.id)}" aria-pressed="${on||na}"><span class="box"></span><span class="lbl">${esc(h.label)}${hn?`<small>${esc(hn)}</small>`:''}</span><span class="stamp">${on?'Signed':na?'N/A':''}</span></button></li>`}).join('');
+  {const html=hs.map(h=>{const v=d.checks&&d.checks[h.id],on=v===true,na=v==='na',hn=hint(h,d);return `<li><button type="button" class="item${on?' on':''}${on&&justSigned===h.id?' just':''}${na?' na':''}" data-h="${esc(h.id)}" aria-pressed="${on||na}"><span class="box"></span><span class="lbl">${esc(h.label)}${hn?`<small>${esc(hn)}</small>`:''}</span><span class="stamp">${on?'Signed':na?'N/A':''}</span></button></li>`}).join('');if($('list').dataset.h!==html){$('list').innerHTML=html;$('list').dataset.h=html}}
   ['openwork','first','bugging','win'].forEach(id=>{const el=$(id);if(document.activeElement!==el)el.value=d[id]||''});
 }
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const d=dayOf(cur),c={...(d.checks||{})},v=c[b.dataset.h];c[b.dataset.h]=v===true?'na':v==='na'?false:true;setDay(cur,{checks:c});render()});
+let justSigned='';
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const d=dayOf(cur),c={...(d.checks||{})},v=c[b.dataset.h];c[b.dataset.h]=v===true?'na':v==='na'?false:true;justSigned=c[b.dataset.h]===true?b.dataset.h:'';setTimeout(()=>{justSigned=''},400);setDay(cur,{checks:c});render()});
 ['openwork','first','bugging','win'].forEach(id=>$(id).addEventListener('input',e=>{setDay(cur,{[id]:e.target.value});if(id!=='bugging'&&id!=='win')renderCard()}));
 $('prev').onclick=()=>{cur=addDays(cur,-1);editing=-1;render()};$('next').onclick=()=>{if(cur<TODAY){cur=addDays(cur,1);editing=-1;render()}};
 
@@ -689,7 +740,7 @@ $('copySum').onclick=()=>{const hs=habits(),L=['Shift card summary, '+TODAY,'Str
   const w=weekItems().filter(x=>x.t);if(w.length)L.push('','This week:',...w.map(x=>(x.done?'[done] ':'[open] ')+x.t));
   const up=[];for(let i=0;i<14;i++){const k=addDays(TODAY,i);evOf(k).forEach(e=>up.push(`${k} ${range(e)} ${e.text} [${catOf(e.cat).name}]${e.loc?' @ '+e.loc:''}${e.link?' (has link)':''}`))}if(up.length)L.push('','Next 14 days:',...up);
   H.forEach(h=>{const it=(hz(h.id).items||[]);if(it.length)L.push('',h.title+':',...it.map(x=>(x.done?'[done] ':'[open] ')+x.t))});
-  copyText(L.join('\n'),'dataMsg')};
+  copyText(L.join('\n'),'sumMsg')};
 
 /* ---------- phone calendar files ---------- */
 const icsEsc=v=>String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
@@ -738,6 +789,7 @@ function dayPrompt(m){
   {const pf=prevFirstInfo();if(pf&&run&&!has(pf.t)&&!pr().first&&((run.what===meet.name&&m>=mins(meet.end)-2)||(!run.what&&a.every(x=>x===run||x.what===meet.name)))){
     const from=pf.k===addDays(TODAY,-1)?'yesterday':parse(pf.k).toLocaleDateString(undefined,{weekday:'long'});
     return `<span>First task, from ${from}: ${esc(pf.t)}</span><span class="acts"><button class="mini" data-act="first-go" data-w="${esc(pf.t)}">Start it now</button><button class="mini" data-act="first-skip">Not today</button></span>`}}
+  if(m>=980&&m<990&&workday(TODAY)&&!pr().wrap&&(pr()['snz-wrap']||0)<=m&&a.length)return `<span>It's ${t12(nowT())}. Time to wrap up.</span><span class="acts"><button class="mini" data-act="wrap-go">Wrap up now</button><button class="mini" data-act="snooze" data-id="wrap">In 10 minutes</button></span>`;
   if(run){const d=breakDefs().find(x=>x.name===run.what);const snooze=pr()['snz-'+(d&&d.id)]||0;const dur=d?mins(d.end)-mins(d.start):0;
     if(d&&m>=mins(run.start)+dur&&m>=snooze){const prev=[...a].reverse().find(x=>x.end&&x.what&&!breakDefs().some(y=>y.name===x.what)&&x.what!==meet.name);
       const endT=hhmm(mins(run.start)+dur),late=m>mins(endT);
@@ -754,7 +806,8 @@ $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   else if(act==='start-at'){const t=$('actAt').value;if(!t||mins(t)>m){$('actAt').focus();$('actAt').style.outline='3px solid var(--warn)';return}a=[{start:t,end:null,what:''}];focusWhat=true}
   else if(act==='off'){setPr('off',true);store.daysOff={...(store.daysOff||{}),[TODAY]:true};persist();render();return}
   else if(act==='skip'){setPr(d.id,'skip');render();return}
-  else if(act==='snooze'){setPr('snz-'+d.id,m+10);render();return}
+  else if(act==='snooze'){setPr('snz-'+(d?d.id:b.dataset.id),m+10);render();return}
+  else if(act==='wrap-go'){setPr('wrap','open');render();window.scrollTo({top:0,behavior:'smooth'});return}
   else if(act==='resume'){punch(b.dataset.w);return}
   else if(act==='end-now'){punch(b.dataset.w||'');return}
   else if(act==='end-at'){const t=b.dataset.t;if(!run||mins(t)<=mins(run.start)||mins(t)>m)return;run.end=t;a.push({start:t,end:null,what:b.dataset.w||''});focusWhat=!b.dataset.w}
@@ -783,7 +836,9 @@ function renderAlert(){
   if(!html){const next=evOf(TODAY).filter(e=>e.time&&mins(e.time)>=m&&mins(e.time)-m<=30)[0];
     if(next){const left=mins(next.time)-m;html=`<span>${esc(next.text)} ${left?`in ${left} min`:'now'}${next.loc?', '+esc(next.loc):''}</span>${next.link&&/^https:\/\//i.test(next.link)?`<a href="${esc(next.link)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}`}}
   if(!html)html=dayPrompt(m);
+  if(html&&!stale&&typeof wrapOpen==='function'&&wrapOpen())html='';
   $('alert').innerHTML=html;$('alert').hidden=!html;
+  if(tab==='today'&&typeof renderDone==='function')renderDone();
 }
 setInterval(renderAlert,30000);
 
@@ -841,7 +896,7 @@ window.addEventListener('online',ntQueue);
 window.__ntq=()=>{if(!ntBusy)ntQueue()};
 $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-stop]');if(!b||!b.classList.contains('pressed'))return;
   const act=b.dataset.act||'stop';let msg='Done.';
-  if(act==='off')msg='Prompts are off for today.';else if(act==='skip')msg='Skipped.';else if(act==='snooze')msg="OK. I'll ask again in 10 minutes.";
+  if(act==='wrap-go'||act==='first-skip')return;if(act==='off')msg='Prompts are off for today.';else if(act==='skip')msg='Skipped.';else if(act==='snooze')msg="OK. I'll ask again in 10 minutes.";
   else if(act==='stop'){msg='Timer stopped.'}
   else{const r=logOf(TODAY).find(x=>!x.end);msg=r?`Logged. Now running: ${r.what||'new task, add what you are working on'} since ${t12(r.start)}.`:'Logged.'}
   ackText=msg;ackUntil=Date.now()+1000;renderAlert();setTimeout(renderAlert,1100)});
@@ -851,11 +906,12 @@ function render(){
   renderAlert();
   $('streak').textContent=streak();
   $('date').textContent=(cur===TODAY?'Today, ':'')+parse(cur).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});$('next').disabled=cur>=TODAY;
-  if(tab==='today'){renderDone();renderNow();renderParts();renderPick();renderTasks();renderSched();renderLog();renderCard();{const w=firstWho(cur);$('firstLbl').textContent=w[0].toUpperCase()+w.slice(1)+' first task';$('firstHint').textContent=`It comes up at the start of ${w.replace(/'s$/,'')}.`;document.querySelectorAll('[data-h="first"] .lbl').forEach(el=>{if(el.firstChild&&el.firstChild.nodeType===3)el.firstChild.textContent=`Wrote down ${w} first task`})}}
+  if(tab==='today'){renderWrap();renderDone();renderNow();renderParts();renderPick();renderTasks();renderSched();renderLog();renderCard();{const w=firstWho(cur);$('firstLbl').textContent=w[0].toUpperCase()+w.slice(1)+' first task';$('firstHint').textContent=`It comes up at the start of ${w.replace(/'s$/,'')}.`;document.querySelectorAll('[data-h="first"] .lbl').forEach(el=>{if(el.firstChild&&el.firstChild.nodeType===3)el.firstChild.textContent=`Wrote down ${w} first task`})}}
   else if(tab==='plan')renderPlan();
-  else{if(!$('horizons').contains(document.activeElement))renderReview();renderDefs();renderCatEdit();renderNT();renderHol()}
+  else if(tab==='settings'){renderDefs();renderCatEdit();renderNT();renderHol()}
+  else{if(!$('horizons').contains(document.activeElement))renderReview()}
 }
-setInterval(()=>{if(tab==='today'&&cur===TODAY&&editing<0&&document.activeElement!==$('runWhat')){renderDone();renderNow();if(!$('partBox').contains(document.activeElement))renderParts();renderPick();renderTasks();renderLog();renderCard()}},30000);
+setInterval(()=>{if(tab==='today'&&cur===TODAY&&editing<0&&document.activeElement!==$('runWhat')){renderWrap();renderDone();renderNow();if(!$('partBox').contains(document.activeElement))renderParts();renderPick();renderTasks();renderLog();renderCard()}},30000);
 try{const t=localStorage.getItem('shiftcard.tab');if(t==='today'||t==='plan'||t==='review')tab=t}catch(e){}
 showTab(tab);
 setTimeout(ntQueue,1500);
