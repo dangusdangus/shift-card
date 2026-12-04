@@ -219,7 +219,7 @@ task every monday: Update squawk list   (repeating: every day, workdays,
         <section class="panel" id="taskPanel">
           <h2>Tasks</h2>
           <ul class="checks" id="tasks"></ul>
-          <form class="addrow" id="taskForm"><input class="wide" type="text" id="taskIn" placeholder="Add a task" aria-label="New task"><label class="f"><span id="taskDueLbl">Due (optional)</span><input type="date" id="taskDue"></label><label class="f">Repeat<select id="taskRep"><option value="">Never</option><option value="daily">Every day</option><option value="workdays">Workdays (Mon to Thu)</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label><button class="main wide">Add task</button></form>
+          <form class="addrow" id="taskForm"><input class="wide" type="text" id="taskIn" placeholder="Add a task" aria-label="New task"><label class="f"><span id="taskDueLbl">Due (optional)</span><input type="date" id="taskDue"></label><label class="f">Repeat<select id="taskRep"><option value="">Never</option><option value="daily">Every day</option><option value="workdays">Workdays</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label><button class="main wide">Add task</button></form>
         </section>
         <section class="panel" id="pickPanel" hidden>
           <h2>Parts to pick</h2>
@@ -286,10 +286,31 @@ task every monday: Update squawk list   (repeating: every day, workdays,
         <section class="panel">
           <div class="cardhead"><h2 style="margin:0">Settings</h2><button class="mini" id="setBack">Back</button></div>
           <p class="foot" style="margin-top:0">Everything stays on this device. Nothing is sent anywhere.</p>
-                    <div class="row"><button id="icsShut">Add weekday 4:20 pm shutdown reminder to phone calendar</button></div>
+                    <div class="row"><button id="icsShut">Add workday wrap-up reminder to phone calendar</button></div>
           <p class="foot">Calendar files download to your phone. Tap the download and open it with your calendar app. The calendar sends the alerts, even when this app is closed.</p>
           <div class="row"><button id="dl">Download backup</button><button id="restoreBtn">Restore backup</button><input type="file" id="restore" accept=".json,application/json" hidden></div>
           <p class="msg" id="dataMsg" aria-live="polite"></p>
+          <details id="appBox" open><summary>How the app works</summary>
+            <p class="foot">Changes apply as soon as you save. Reset puts everything back to the original setup.</p>
+            <h3 style="margin:12px 0 4px">Workday</h3>
+            <div class="f">Work days</div><div class="row" id="sDays" style="gap:6px"></div>
+            <div class="row"><label class="f" style="flex:1">Day starts<input type="time" id="sStart"></label><label class="f" style="flex:1">Day ends<input type="time" id="sEnd"></label></div>
+            <label class="f">Wrap-up reminder<input type="time" id="sWrap"></label>
+            <label class="f">Snooze length, minutes<input type="number" id="sSnooze" min="1" max="120"></label>
+            <h3 style="margin:16px 0 4px">Prompts</h3>
+            <label class="f" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" id="sNote"> Ask "What got done?" when a task ends</label>
+            <label class="f" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" id="sFirst"> Offer yesterday's first task in the morning</label>
+            <h3 style="margin:16px 0 4px">Work timer</h3>
+            <div class="row"><label class="f" style="flex:1">Keep suggestions, days<input type="number" id="sSugDays" min="1" max="90"></label><label class="f" style="flex:1">Show up to<input type="number" id="sSugMax" min="0" max="20"></label></div>
+            <label class="f">Time log rows shown before "Show earlier"<input type="number" id="sLogRows" min="1" max="50"></label>
+            <h3 style="margin:16px 0 4px">Parts</h3>
+            <label class="f" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" id="sParts"> Track parts used</label>
+            <label class="f">Parts to pick looks back, days<input type="number" id="sPickDays" min="1" max="90"></label>
+            <h3 style="margin:16px 0 4px">Phone reminders (ntfy)</h3>
+            <div class="row"><label class="f" style="flex:1">Schedule items, minutes before<input type="number" id="sEvLead" min="0" max="240"></label><label class="f" style="flex:1">Tasks due, at<input type="time" id="sTaskAt"></label></div>
+            <div class="row"><button class="main" id="sSave">Save</button><button id="sReset">Reset to defaults</button></div>
+            <p class="msg" id="sMsg" aria-live="polite"></p>
+          </details>
           <details id="ntBox"><summary>Notifications (ntfy)</summary>
             <label class="f" style="display:flex;gap:10px;align-items:center;margin-top:6px"><input type="checkbox" id="ntOn" class="chk" style="margin:0"> Send reminders to the ntfy app</label>
             <div id="ntOpts" hidden>
@@ -298,9 +319,9 @@ task every monday: Update squawk list   (repeating: every day, workdays,
               <div class="row"><button id="ntCopy">Copy channel name</button><button id="ntTest">Send a test</button></div>
               <label class="f" style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="ntPriv" class="chk" style="margin:0"> Private mode: schedule reminders don't include titles, places or links</label>
               <p class="foot" style="margin-top:10px">Remind me about:</p>
-              <label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ntEv" class="chk" style="margin:0"> Schedule items, 15 minutes before</label>
-              <label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ntDay" class="chk" style="margin:0"> Workday: morning meeting, breaks, lunch, 4:20 shutdown</label>
-              <label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ntTk" class="chk" style="margin:0"> Tasks due, at 7:00 am</label>
+              <label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ntEv" class="chk" style="margin:0"> <span id="ntEvL">Schedule items, 15 minutes before</span></label>
+              <label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ntDay" class="chk" style="margin:0"> <span id="ntDayL">Workday: morning meeting, breaks, lunch, wrap-up</span></label>
+              <label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="ntTk" class="chk" style="margin:0"> <span id="ntTkL">Tasks due, at 7:00 am</span></label>
               <div class="row"><button class="main" id="ntNow">Schedule now</button><button id="ntNew">Make a new channel</button></div>
               <label class="f" style="margin-top:12px">ntfy server<input type="text" id="ntServer" inputmode="url"></label>
               <p class="foot" id="ntStatus"></p>
@@ -371,8 +392,11 @@ const jewEve=k=>{const j=jewOn(addDays(k,1));return j&&j.start?j:null};
 const holidayOn=k=>holidaysFor(+k.slice(0,4))[k]||null;
 const closedIds=()=>{const c=typeof store!=='undefined'&&store.config;return c&&Array.isArray(c.hclosed)?c.hclosed:HCLOSED};
 const holidayClosed=k=>{const h=holidayOn(k);return !!(h&&closedIds().includes(h.id))};
-const offDay=k=>{const w=parse(k).getDay();return(store.daysOff&&store.daysOff[k]===true)||(w>=1&&w<=4&&!workday(k))};
-const workday=k=>{const o=typeof store!=='undefined'&&store.daysOff?store.daysOff[k]:undefined;if(o===true)return false;const w=parse(k).getDay();if(!(w>=1&&w<=4))return false;if(o===false)return true;return !holidayClosed(k)};
+const SDEF={days:[1,2,3,4],dayStart:'06:00',dayEnd:'16:30',wrapAt:'16:20',sugDays:7,sugMax:8,logRows:3,snooze:10,notePrompt:true,firstPrompt:true,parts:true,pickDays:14,evLead:15,taskAt:'07:00'};
+const S=()=>{const c=(typeof store!=='undefined'&&store.config&&store.config.s)||{};return{...SDEF,...c}};
+const isWD=w=>S().days.includes(w),DSm=()=>mins(S().dayStart),DEm=()=>mins(S().dayEnd),WRm=()=>mins(S().wrapAt);
+const offDay=k=>{const w=parse(k).getDay();return(store.daysOff&&store.daysOff[k]===true)||(isWD(w)&&!workday(k))};
+const workday=k=>{const o=typeof store!=='undefined'&&store.daysOff?store.daysOff[k]:undefined;if(o===true)return false;const w=parse(k).getDay();if(!isWD(w))return false;if(o===false)return true;return !holidayClosed(k)};
 const weekKey=k=>{const d=parse(k);const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=t.getUTCFullYear();return `${y}-W${String(Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7)).padStart(2,'0')}`};
 const hm=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 const mins=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m};
@@ -403,16 +427,16 @@ const setDay=(k,patch)=>{const d={...dayOf(k),...patch,date:k};d.checks={...(d.c
 const nDone=d=>habits().filter(h=>d.checks&&d.checks[h.id]).length;
 const logOf=k=>Array.isArray(store.logs[k])?store.logs[k]:[];
 const setLog=(k,a)=>{a.sort((x,y)=>mins(x.start)-mins(y.start));store.logs[k]=a;try{checkAsk(k)}catch(e){}persist()};
-function checkAsk(k){if(k!==TODAY)return;const a=logOf(k),run=a.find(x=>!x.end),now=mins(nowT());let c=null;
+function checkAsk(k){if(k!==TODAY||!S().notePrompt)return;const a=logOf(k),run=a.find(x=>!x.end),now=mins(nowT());let c=null;
   if(run)c=[...a].reverse().find(x=>x!==run&&x.end&&x.end===run.start);else{const ended=a.filter(x=>x.end).sort((x,y)=>mins(y.end)-mins(x.end))[0];if(ended&&Math.abs(now-mins(ended.end))<=30)c=ended}
   if(c&&!dayDefs().some(d=>d.name===c.what)&&!c.note&&!c.asked){c.asked=1;store.noteAsk={k,start:c.start}}}
 const askEntry=()=>{const p=store.noteAsk;if(!p||p.k!==TODAY)return null;const e=logOf(TODAY).find(x=>x.start===p.start&&x.end);return e&&!e.note?e:null};
 const partsTxt=ps=>(ps||[]).map(x=>x.pn+(x.q>1?' x'+x.q:'')).join('\n');
 const txtParts=(t,old)=>{const o=old||[];return t.split(/\n|,|;/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)(?:\s*[x\u00d7]\s*(\d+))?$/i);const pn=(m[1]||l).trim().toUpperCase(),q=Math.max(1,+(m[2]||1));const prev=o.find(y=>y.pn===pn);return{pn,q,...(prev&&prev.p?{p:1}:{})}}).filter(x=>x.pn)};
 const runEntry=()=>logOf(TODAY).find(x=>!x.end);
-function renderParts(){const r=runEntry();$('partBox').hidden=!r||dayDefs().some(d=>d.name===r.what);if($('partBox').hidden)return;$('partList').innerHTML=(r.parts||[]).map((x,i)=>`<span>${esc(x.pn)}${x.q>1?' x'+x.q:''}<button type="button" data-prm="${i}" aria-label="Remove ${esc(x.pn)}">&#10005;</button></span>`).join('')}
-const pickItems=()=>{const out=[];for(let i=13;i>=0;i--){const k=addDays(TODAY,-i);logOf(k).forEach((e,ei)=>(e.parts||[]).forEach((x,pi)=>{if(!x.p||k===TODAY)out.push({k,ei,pi,x,what:e.what})}))}return out};
-function renderPick(){const it=pickItems().filter(o=>!o.x.p||o.k===TODAY);const open=it.filter(o=>!o.x.p).length;$('pickPanel').hidden=!(cur===TODAY&&it.length);if($('pickPanel').hidden)return;
+function renderParts(){const r=runEntry();$('partBox').hidden=!S().parts||!r||dayDefs().some(d=>d.name===r.what);if($('partBox').hidden)return;$('partList').innerHTML=(r.parts||[]).map((x,i)=>`<span>${esc(x.pn)}${x.q>1?' x'+x.q:''}<button type="button" data-prm="${i}" aria-label="Remove ${esc(x.pn)}">&#10005;</button></span>`).join('')}
+const pickItems=()=>{const out=[];for(let i=S().pickDays-1;i>=0;i--){const k=addDays(TODAY,-i);logOf(k).forEach((e,ei)=>(e.parts||[]).forEach((x,pi)=>{if(!x.p||k===TODAY)out.push({k,ei,pi,x,what:e.what})}))}return out};
+function renderPick(){if(!S().parts){$('pickPanel').hidden=true;return}const it=pickItems().filter(o=>!o.x.p||o.k===TODAY);const open=it.filter(o=>!o.x.p).length;$('pickPanel').hidden=!(cur===TODAY&&it.length);if($('pickPanel').hidden)return;
   $('pickList').innerHTML=it.map(o=>`<li class="${o.x.p?'done':''}"><input type="checkbox" class="chk" data-pk="${o.k}|${o.ei}|${o.pi}"${o.x.p?' checked':''} aria-label="Picked"><span class="w" style="font-family:ui-monospace,Menlo,monospace">${esc(o.x.pn)}${o.x.q>1?' x'+o.x.q:''}<small class="loc" style="font-family:system-ui,sans-serif">${esc(o.what||'Untitled')}${o.k!==TODAY?', '+parse(o.k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):''}</small></span><span></span></li>`).join('');
   $('pickPanel').querySelector('h2').textContent=open?`Parts to pick (${open})`:'Parts to pick, all done'}
 const wrapOpen=()=>cur===TODAY&&pr().wrap==='open';
@@ -453,6 +477,16 @@ const nowT=()=>hm(new Date());
 /* ---------- tabs and command box ---------- */
 let tab='today';
 const showTab=t=>{tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));['today','plan','review','settings'].forEach(v=>$('v-'+v).hidden=v!==t);try{localStorage.setItem('shiftcard.tab',t)}catch(e){}render()};
+function renderApp(){const c=S();$('ntEvL').textContent=`Schedule items, ${c.evLead} minutes before`;$('ntTkL').textContent=`Tasks due, at ${t12(c.taskAt)}`;$('ntDayL').textContent=`Workday: morning meeting, breaks, lunch, ${t12(c.wrapAt)} wrap-up`;
+  if($('appBox').contains(document.activeElement))return;
+  $('sDays').innerHTML=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((n,i)=>`<label class="f" style="display:flex;gap:4px;align-items:center;font-weight:400;margin:0"><input type="checkbox" class="chk" style="margin:0" data-sd="${i}"${c.days.includes(i)?' checked':''}>${n}</label>`).join('');
+  $('sStart').value=c.dayStart;$('sEnd').value=c.dayEnd;$('sWrap').value=c.wrapAt;$('sSnooze').value=c.snooze;$('sNote').checked=c.notePrompt;$('sFirst').checked=c.firstPrompt;$('sSugDays').value=c.sugDays;$('sSugMax').value=c.sugMax;$('sLogRows').value=c.logRows;$('sParts').checked=c.parts;$('sPickDays').value=c.pickDays;$('sEvLead').value=c.evLead;$('sTaskAt').value=c.taskAt}
+$('sSave').onclick=()=>{const n=(id,lo,hi)=>{const v=Math.round(+$(id).value);return isFinite(v)&&$(id).value!==''?Math.min(hi,Math.max(lo,v)):null};
+  const days=[...document.querySelectorAll('[data-sd]')].filter(x=>x.checked).map(x=>+x.dataset.sd);if(!days.length){say('sMsg','Pick at least one work day.',1);return}
+  const st=$('sStart').value,en=$('sEnd').value,wr=$('sWrap').value;if(!st||!en||mins(en)<=mins(st)){say('sMsg','The day has to end after it starts.',1);return}if(!wr||mins(wr)<mins(st)||mins(wr)>mins(en)){say('sMsg','Put the wrap-up reminder inside the workday.',1);return}
+  const v={days,dayStart:st,dayEnd:en,wrapAt:wr,snooze:n('sSnooze',1,120),notePrompt:$('sNote').checked,firstPrompt:$('sFirst').checked,sugDays:n('sSugDays',1,90),sugMax:n('sSugMax',0,20),logRows:n('sLogRows',1,50),parts:$('sParts').checked,pickDays:n('sPickDays',1,90),evLead:n('sEvLead',0,240),taskAt:$('sTaskAt').value||SDEF.taskAt};
+  for(const k in v)if(v[k]===null)v[k]=SDEF[k];store.config=store.config||{};store.config.s=v;persist();if(document.activeElement)document.activeElement.blur();say('sMsg','Saved.');renderApp();if(window.__ntq)window.__ntq()};
+$('sReset').onclick=()=>{store.config=store.config||{};delete store.config.s;persist();if(document.activeElement)document.activeElement.blur();say('sMsg','Back to the defaults.');renderApp();if(window.__ntq)window.__ntq()};
 $('gearBtn').onclick=()=>showTab(tab==='settings'?'today':'settings');$('setBack').onclick=()=>showTab('today');
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
 const toggleCmd=open=>{$('cmdBox').hidden=!open;$('cmdToggle').setAttribute('aria-expanded',String(open));if(open)$('cmdIn').focus()};
@@ -490,7 +524,7 @@ const recurs=()=>Array.isArray(store.recur)?store.recur:[];
 const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const ord=n=>n+(n%10===1&&n!==11?'st':n%10===2&&n!==12?'nd':n%10===3&&n!==13?'rd':'th');
 const recLabel=r=>r.freq==='daily'?'Every day':r.freq==='workdays'?'Workdays':r.freq==='weekly'?'Every '+(r.days||[]).map(d=>DOW[d]).join(', '):'Monthly on the '+ord(r.dom);
-const occurs=(r,k)=>{if(k<r.start||(r.until&&k>r.until))return false;const d=parse(k),wd=d.getDay();if(r.freq==='daily')return true;if(r.freq==='workdays')return wd>=1&&wd<=4;if(r.freq==='weekly')return (r.days||[]).includes(wd);if(r.freq==='monthly'){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()===Math.min(r.dom,last)}return false};
+const occurs=(r,k)=>{if(k<r.start||(r.until&&k>r.until))return false;const d=parse(k),wd=d.getDay();if(r.freq==='daily')return true;if(r.freq==='workdays')return isWD(wd);if(r.freq==='weekly')return (r.days||[]).includes(wd);if(r.freq==='monthly'){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()===Math.min(r.dom,last)}return false};
 const recState=(id,k)=>{const m=store.recurDone&&store.recurDone[id];return m?m[k]:undefined};
 const setRecState=(id,k,v)=>{const all={...(store.recurDone||{})};const m={...(all[id]||{})};if(v)m[k]=v;else delete m[k];all[id]=m;store.recurDone=all;persist()};
 const addRecur=(t,r,start)=>{store.recur=[...recurs(),{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,...r,start:start||TODAY,until:''}];persist()};
@@ -516,9 +550,9 @@ $('taskForm').addEventListener('submit',e=>{e.preventDefault();const v=$('taskIn
   if(rep){const st=$('taskDue').value||cur,d=parse(st);addRecur(v,rep==='weekly'?{freq:'weekly',days:[d.getDay()]}:rep==='monthly'?{freq:'monthly',dom:d.getDate()}:{freq:rep},st)}else addTask(v,$('taskDue').value);
   $('taskIn').value='';$('taskDue').value='';$('taskRep').value='';$('taskDueLbl').textContent='Due (optional)';render();$('taskIn').focus()});
 
-/* ---------- work window: 6:00 to 4:30, Monday to Thursday, unless overtime ---------- */
+/* ---------- work window: from settings, unless overtime ---------- */
 let overtime=false;
-const workOn=()=>{if(overtime)return true;if(logOf(TODAY).some(x=>!x.end))return true;const m=mins(nowT());return workday(TODAY)&&m>=360&&m<990};
+const workOn=()=>{if(overtime)return true;if(logOf(TODAY).some(x=>!x.end))return true;const m=mins(nowT());return workday(TODAY)&&m>=DSm()&&m<DEm()};
 $('otBtn').onclick=()=>{overtime=true;render()};
 $('otOff').onclick=()=>{overtime=false;render()};
 $('offUndo').onclick=()=>{setPr('off',false);const o={...(store.daysOff||{})};delete o[TODAY];store.daysOff=o;persist();render()};
@@ -526,7 +560,7 @@ $('offUndo').onclick=()=>{setPr('off',false);const o={...(store.daysOff||{})};de
 /* ---------- today: now, chips, schedule ---------- */
 const hiddenSug=()=>{const c=store.config;return c&&Array.isArray(c.hideSug)?c.hideSug:[]};
 let chipEditing=false;
-const recent=()=>{const seen=new Set([...hiddenSug(),...dayDefs().map(d=>d.name)].map(x=>x.toLowerCase())),out=[];for(const k of Object.keys(store.logs).sort().reverse()){for(const e of [...logOf(k)].reverse()){const w=(e.what||'').trim();if(w&&!seen.has(w.toLowerCase())){seen.add(w.toLowerCase());out.push(w)}if(out.length>=6)return out}}return out};
+const recent=()=>{const seen=new Set([...hiddenSug(),...dayDefs().map(d=>d.name)].map(x=>x.toLowerCase())),out=[];const since=addDays(TODAY,-S().sugDays);for(const k of Object.keys(store.logs).sort().reverse()){if(k<since)break;for(const e of [...logOf(k)].reverse()){const w=(e.what||'').trim();if(w&&!seen.has(w.toLowerCase())){seen.add(w.toLowerCase());out.push(w)}if(out.length>=S().sugMax)return out}}return out};
 const nextWork=k=>{for(let i=1;i<15;i++){const n=addDays(k,i);if(workday(n))return n}return addDays(k,1)};
 const firstWho=k=>{const n=nextWork(k);return n===addDays(k,1)?"tomorrow's":parse(n).toLocaleDateString(undefined,{weekday:'long'})+"'s"};
 const prevFirstInfo=()=>{for(let i=1;i<15;i++){const k=addDays(TODAY,-i),d=store.days[k];if(d&&d.first)return nextWork(k)===TODAY||i===1?{t:d.first,k}:null}return null};
@@ -535,9 +569,9 @@ let lastPunch=0;
 const punch=(what='')=>{if(Date.now()-lastPunch<1500)return;lastPunch=Date.now();const a=[...logOf(TODAY)];const t=nowT();a.forEach(x=>{if(!x.end)x.end=t});const keep=a.filter(x=>!(x.start===t&&x.end===t&&!x.what));keep.push({start:t,end:null,what});setLog(TODAY,keep);editing=-1;render();if(!what){$('runWhat').value='';$('runWhat').focus()}};
 const setRunWhat=v=>{const a=[...logOf(TODAY)];const r=a.find(x=>!x.end);if(!r||r.what===v)return;r.what=v;setLog(TODAY,a)};
 function renderNow(){
-  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=360&&m<990;$('otOff').hidden=!(overtime&&!r&&!inWin)}if(!on)return;
+  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!r&&!inWin)}if(!on)return;
   const a=logOf(TODAY),run=a.find(e=>!e.end);
-  $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=990&&!overtime?'. It\'s past 4:30. Stop it if you\'re done for the day.':''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
+  $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=DEm()&&!overtime?`. It's past ${t12(S().dayEnd)}. Stop it if you're done for the day.`:''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
   $('whatBox').hidden=!run;$('stopBtn').hidden=true;$('wrapBtn').hidden=wrapOpen();
   {const onBrk=run&&dayDefs().some(d=>d.id!=='meet'&&d.name===run.what),L=dayDefs().find(d=>d.id==='lunch'),lDone=a.some(x=>x.what===L.name),b=pickBreak();
    $('brkRow').hidden=!!onBrk;$('brkBtn').textContent='Start '+b.name.toLowerCase();$('lunchBtn').hidden=lDone}
@@ -545,7 +579,7 @@ function renderNow(){
   const sched=tasksFor(TODAY).filter(x=>!x.done).map(x=>x.t),f=prevFirst();
   const opts=[];const add=(w,c)=>{if(w&&!opts.some(o=>o.w.toLowerCase()===w.toLowerCase())&&!(run&&run.what===w))opts.push({w,c})};
   if(f)add(f,'sched');sched.forEach(w=>add(w,'sched'));recent().forEach(w=>add(w,''));
-  const shown=opts.slice(0,8);$('chipTools').hidden=!shown.some(o=>!o.c);$('chipEdit').textContent=chipEditing?'Done removing':'Remove suggestions';
+  const shown=opts.slice(0,S().sugMax);$('chipTools').hidden=!shown.some(o=>!o.c);$('chipEdit').textContent=chipEditing?'Done removing':'Remove suggestions';
   $('chips').innerHTML=shown.map(o=>chipEditing&&!o.c?`<button type="button" class="rm" data-chiprm="${esc(o.w)}" aria-label="Remove ${esc(o.w)} from suggestions">${esc(o.w)} &#10005;</button>`:`<button type="button" class="${o.c}" data-chip="${esc(o.w)}">${esc(o.w)}</button>`).join('');
 }
 $('punch').onclick=()=>punch('');
@@ -583,7 +617,7 @@ function renderSched(){
 /* ---------- today: time log ---------- */
 const logStats=k=>{const a=logOf(k),live=k===TODAY;let total=0,gaps=0;a.forEach((e,i)=>{const end=e.end||(live?nowT():e.start);total+=Math.max(0,mins(end)-mins(e.start));if(i>0&&a[i-1].end&&mins(e.start)>mins(a[i-1].end))gaps+=mins(e.start)-mins(a[i-1].end)});return{total,gaps,n:a.length}};
 function renderLog(){
-  const a=logOf(cur),live=cur===TODAY;let rows='';const cut=(logAll||editing>=0||a.length<=4)?0:a.length-3;
+  const a=logOf(cur),live=cur===TODAY;let rows='';const LR=S().logRows,cut=(logAll||editing>=0||a.length<=LR+1)?0:a.length-LR;
   if(cut)rows+=`<li class="more"><button class="mini" data-more="1">Show ${cut} earlier entr${cut>1?'ies':'y'}</button></li>`;
   a.forEach((e,i)=>{
     const end=e.end||(live?nowT():e.start),d=Math.max(0,mins(end)-mins(e.start));
@@ -591,7 +625,7 @@ function renderLog(){
     rows+=i===editing?`<li><div class="ed"><label class="f">From<input type="time" data-ef="start" value="${esc(e.start)}"></label><label class="f">To<input type="time" data-ef="end" value="${esc(e.end||'')}"${e.end?'':' disabled'}></label>${(cur===TODAY&&(!e.end||i===a.length-1))?`<label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" data-ef="running"${e.end?'':' checked'}> Still running</label>`:''}<input type="text" data-ef="what" value="${esc(e.what)}" aria-label="What"><textarea data-ef="note" rows="3" placeholder="What got done (optional)" aria-label="Note" style="grid-column:1/-1;font:inherit;padding:8px">${esc(e.note||'')}</textarea><textarea data-ef="parts" rows="2" placeholder="Parts used, one per line (e.g. AN6-10A x2)" aria-label="Parts" style="grid-column:1/-1;font:13px ui-monospace,Menlo,monospace;padding:8px">${esc(partsTxt(e.parts))}</textarea><button class="main" data-save="${i}">Save</button><button data-cancel="1">Cancel</button><button data-del="${i}" style="grid-column:1/-1;color:var(--warn);border-color:var(--warn)">Delete entry</button></div></li>`
       :i<cut?'':`<li class="tap ${e.end?'':'running'}" data-edit="${i}" role="button" tabindex="0" aria-label="Edit ${esc(e.what||'entry')}"><span class="t">${t12(e.start)}<small>${dur(d)}</small></span><span class="w">${e.what?esc(e.what):'<em>Untitled</em>'}${e.note?`<small class="note">${esc(e.note)}</small>`:''}${e.parts&&e.parts.length?`<small class="parts">Parts: ${e.parts.map(x=>esc(x.pn)+(x.q>1?' x'+x.q:'')+(x.p?' &#10003;':'')).join(', ')}</small>`:''}</span><span class="chev" aria-hidden="true">&#8250;</span></li>`;
   });
-  if(logAll&&a.length>4&&editing<0)rows+=`<li class="more"><button class="mini" data-more="0">Show fewer</button></li>`;
+  if(logAll&&a.length>S().logRows+1&&editing<0)rows+=`<li class="more"><button class="mini" data-more="0">Show fewer</button></li>`;
   $('log').innerHTML=rows||'<li class="empty">No entries yet.</li>';
   const s=logStats(cur);$('logSum').innerHTML=s.n?`<span>Logged <b>${dur(s.total)}</b></span><span>Gaps <b>${dur(s.gaps)}</b></span>`:'';
 }
@@ -638,7 +672,7 @@ function renderDayPlan(){
   const sH=0,eH=24;
   const PX=0.9,top=m=>(m-sH*60)*PX;let h='';
   for(let hr=sH;hr<=eH;hr++)h+=`<div class="hr" style="top:${top(hr*60)}px"><span>${hr===12?'12pm':hr===24?'12am':hr>12?(hr-12)+'pm':hr+'am'}</span></div>`;
-  if(workday(mSel)){const D=dayDefs();h+=`<div class="band" style="top:${top(360)}px;height:${(990-360)*PX}px">Workday</div>`;D.filter(d=>d.id!=='meet').forEach(d=>{h+=`<div class="band" style="top:${top(mins(d.start))}px;height:${(mins(d.end)-mins(d.start))*PX}px;left:50px;border-left-color:transparent;background:repeating-linear-gradient(45deg,transparent 0 6px,var(--line) 6px 7px)"></div>`})}
+  if(workday(mSel)){const D=dayDefs();h+=`<div class="band" style="top:${top(DSm())}px;height:${(DEm()-DSm())*PX}px">Workday</div>`;D.filter(d=>d.id!=='meet').forEach(d=>{h+=`<div class="band" style="top:${top(mins(d.start))}px;height:${(mins(d.end)-mins(d.start))*PX}px;left:50px;border-left-color:transparent;background:repeating-linear-gradient(45deg,transparent 0 6px,var(--line) 6px 7px)"></div>`})}
   const items=timed.map(e=>({e,s:mins(e.time),en:Math.max(mins(e.time)+15,mins(e.end||plusMin(e.time,30)))})).sort((a,b)=>a.s-b.s);
   const cols=[];let cluster=[],cEnd=-1;const flush=()=>{const n=Math.max(...cluster.map(x=>x.col))+1;cluster.forEach(x=>x.n=n);cluster=[]};
   items.forEach(it=>{if(it.s>=cEnd&&cluster.length){flush();cols.length=0}let c=cols.findIndex(end=>end<=it.s);if(c<0){c=cols.length;cols.push(0)}cols[c]=it.en;it.col=c;cluster.push(it);cEnd=Math.max(cEnd,it.en)});if(cluster.length)flush();
@@ -646,7 +680,7 @@ function renderDayPlan(){
   if(mSel===TODAY){const m=mins(nowT());if(m>=sH*60&&m<=eH*60)h+=`<div class="nowline" style="top:${top(m)}px"></div>`}
   $('dayPlan').style.height=((eH-sH)*60*PX+10)+'px';$('dayPlan').innerHTML=h;
   {let w=$('dayPlan').parentElement;if(!w.classList.contains('planScroll')){w=document.createElement('div');w.className='planScroll';w.style.cssText='max-height:65vh;overflow-y:auto;-webkit-overflow-scrolling:touch';$('dayPlan').before(w);w.appendChild($('dayPlan'))}
-   if(w.dataset.k!==mSel){w.dataset.k=mSel;const first=items.length?Math.min(items[0].s,360):360;w.scrollTop=Math.max(0,top(first)-20)}}
+   if(w.dataset.k!==mSel){w.dataset.k=mSel;const first=items.length?Math.min(items[0].s,DSm()):DSm();w.scrollTop=Math.max(0,top(first)-20)}}
 }
 $('catAll').onclick=()=>{catFilter='';renderPlan()};
 $('catRows').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;catFilter=catFilter===b.dataset.cat?'':b.dataset.cat;renderPlan()});
@@ -680,7 +714,7 @@ function renderPlan(){
   $('mGrid').innerHTML=html;
   renderCatRows();renderDayPlan();
   if(!$('evCats').contains(document.activeElement)){const sel=($('evCats').querySelector('input:checked')||{}).value||'other';$('evCats').innerHTML=catPicker('evcat',sel)}
-  {const h=holidayOn(mSel);$('evTitle').textContent=longDate(mSel)+(h?`, ${h.name}${h.observed?' (observed)':''}`:'')+(offDay(mSel)?' (day off)':'')}{const w=parse(mSel).getDay(),wk=w>=1&&w<=4;$('dayOffBtn').hidden=false;$('dayOffBtn').textContent=!offDay(mSel)?'Mark as a day off':wk?'Back to a workday':'Remove day off'}
+  {const h=holidayOn(mSel);$('evTitle').textContent=longDate(mSel)+(h?`, ${h.name}${h.observed?' (observed)':''}`:'')+(offDay(mSel)?' (day off)':'')}{const w=parse(mSel).getDay(),wk=isWD(w);$('dayOffBtn').hidden=false;$('dayOffBtn').textContent=!offDay(mSel)?'Mark as a day off':wk?'Back to a workday':'Remove day off'}
   const ev=evOf(mSel),due=tasks().filter(x=>x.due===mSel);$('evList').innerHTML=(ev.length||due.length)?ev.map((e,i)=>`<li style="box-shadow:inset 4px 0 0 ${safeColor(catOf(e.cat).color)};padding-left:10px"><span class="t">${rangeH(e)}</span><span class="w">${evH(e)}<small class="loc"><span class="swatch" style="--c:${safeColor(catOf(e.cat).color)}"></span>${esc(catOf(e.cat).name)}</small></span>${i===evEditing?evEditor(e):''}<span class="acts"${i===evEditing?' hidden':''}><button class="mini" data-evedit="${i}">Edit</button><button class="mini" data-evics="${i}">Add to calendar</button><button class="mini" data-evdel="${i}">Remove</button></span></li>`).join('')+due.map(x=>`<li><span class="t">Task due</span><span class="w"${x.done?' style="text-decoration:line-through;color:var(--mute)"':''}>${esc(x.t)}</span>${x.done?'<span></span>':`<button class="mini" data-tkics="${esc(x.id)}">Remind me</button>`}</li>`).join(''):'<li class="empty">Nothing scheduled.</li>';
   $('openDayRow').hidden=mSel>TODAY;
   if(document.activeElement!==$('evDate'))$('evDate').value=mSel;
@@ -688,7 +722,7 @@ function renderPlan(){
 $('mPrev').onclick=()=>{const[y,m]=mView.split('-').map(Number);mView=key(new Date(y,m-2,1)).slice(0,7);renderPlan()};
 $('mNext').onclick=()=>{const[y,m]=mView.split('-').map(Number);mView=key(new Date(y,m,1)).slice(0,7);renderPlan()};
 $('mGrid').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;evEditing=-1;mSel=b.dataset.day;mView=mSel.slice(0,7);renderPlan()});
-$('dayOffBtn').onclick=()=>{const w=parse(mSel).getDay();if(!(w>=1&&w<=4)){const o={...(store.daysOff||{})};if(o[mSel]===true)delete o[mSel];else o[mSel]=true;store.daysOff=o;persist();say('evMsg',o[mSel]?'Marked as a day off.':'Day off removed.');renderPlan();return}const o={...(store.daysOff||{})};const wasWork=workday(mSel);delete o[mSel];store.daysOff=o;if(workday(mSel)===wasWork)o[mSel]=wasWork?true:false;store.daysOff=o;persist();say('evMsg',!workday(mSel)?'Marked as a day off. No workday prompts or reminders that day.':'Back to a workday.');renderPlan()};
+$('dayOffBtn').onclick=()=>{const w=parse(mSel).getDay();if(!isWD(w)){const o={...(store.daysOff||{})};if(o[mSel]===true)delete o[mSel];else o[mSel]=true;store.daysOff=o;persist();say('evMsg',o[mSel]?'Marked as a day off.':'Day off removed.');renderPlan();return}const o={...(store.daysOff||{})};const wasWork=workday(mSel);delete o[mSel];store.daysOff=o;if(workday(mSel)===wasWork)o[mSel]=wasWork?true:false;store.daysOff=o;persist();say('evMsg',!workday(mSel)?'Marked as a day off. No workday prompts or reminders that day.':'Back to a workday.');renderPlan()};
 $('openDay').onclick=()=>{cur=mSel;showTab('today')};
 $('evForm').addEventListener('submit',e=>{e.preventDefault();const d=$('evDate').value,t=$('evTime').value,en=$('evEnd').value,x=$('evText').value.trim();if(!d||!x)return;if(t&&en&&mins(en)<=mins(t)){say('evMsg','The end time has to be after the start time.',1);return}const lk=$('evLink').value.trim();if(lk&&!URLRE.test(lk)){say('evMsg','The link has to start with https://',1);return}addEvent(d,t,en,x,$('evLoc').value.trim(),lk,($('evCats').querySelector('input:checked')||{}).value||'');persist();mSel=d;mView=d.slice(0,7);$('evText').value='';$('evLoc').value='';$('evLink').value='';$('evTime').value='';$('evEnd').value='';say('evMsg','');renderPlan()});
 $('evList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -759,8 +793,8 @@ const done1=(id,ok)=>say(id,ok?'Calendar file downloaded. Open it from your down
 $('evList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.evics!=null){const ev=evOf(mSel)[+b.dataset.evics];if(ev)done1('evMsg',icsFile([{k:mSel,e:ev}],'event-'+mSel+'.ics'))}else if(b.dataset.tkics){const x=tasks().find(y=>y.id===b.dataset.tkics);if(x)done1('evMsg',icsFile([{k:x.due,e:{text:'Due: '+x.t}}],'task-'+x.due+'.ics'))}});
 $('sched').addEventListener('click',e=>{const b=e.target.closest('[data-sics]');if(!b)return;const ev=evOf(cur)[+b.dataset.sics];if(ev)done1('logMsg',icsFile([{k:cur,e:ev}],'event-'+cur+'.ics'))});
 $('icsAll').onclick=()=>{const list=[];for(let i=0;i<60;i++){const k=addDays(TODAY,i);evOf(k).forEach(e=>list.push({k,e}));tasks().filter(x=>x.due===k&&!x.done).forEach(x=>list.push({k,e:{text:'Due: '+x.t}}))}if(!list.length){say('evMsg','Nothing scheduled in the next 60 days.',1);return}done1('evMsg',icsFile(list,'shift-card-next-60-days.ics'))};
-$('icsShut').onclick=()=>{let k=TODAY;if(!(workday(k)&&mins(nowT())<980))k=addDays(k,1);while(!workday(k))k=addDays(k,1);
-  const raw=['BEGIN:VEVENT','UID:sc-shutdown@shiftcard','DTSTAMP:'+stamp(),'SUMMARY:Stop the work timer and do your shutdown','DTSTART:'+dtL(k,'16:20'),'DTEND:'+dtL(k,'16:30'),'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Stop the work timer and do your shutdown','TRIGGER:PT0M','END:VALARM','END:VEVENT'];
+$('icsShut').onclick=()=>{let k=TODAY;if(!(workday(k)&&mins(nowT())<WRm()))k=addDays(k,1);while(!workday(k))k=addDays(k,1);
+  const raw=['BEGIN:VEVENT','UID:sc-shutdown@shiftcard','DTSTAMP:'+stamp(),'SUMMARY:Stop the work timer and do your shutdown','DTSTART:'+dtL(k,S().wrapAt),'DTEND:'+dtL(k,S().dayEnd),'RRULE:FREQ=WEEKLY;BYDAY='+S().days.map(d=>['SU','MO','TU','WE','TH','FR','SA'][d]).join(','),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Stop the work timer and do your shutdown','TRIGGER:PT0M','END:VALARM','END:VEVENT'];
   done1('dataMsg',icsFile([{raw}],'shutdown-reminder.ics'))};
 
 /* ---------- in-app alert while the app is open ---------- */
@@ -768,9 +802,9 @@ $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act],[da
   if(alertLock||Date.now()<ackUntil){e.stopImmediatePropagation();e.preventDefault();return}
   const needsTime=(b.dataset.act==='start-at'&&!$('actAt').value)||(b.dataset.stop==='at'&&!$('stopAt').value);if(needsTime)return;
   alertLock=true;b.classList.add('pressed');b.textContent='Logging...';if(document.activeElement)document.activeElement.blur();setTimeout(()=>{alertLock=false},1500)},true);
-const staleRun=()=>{for(let i=7;i>=1;i--){const k=addDays(TODAY,-i);if(logOf(k).some(x=>!x.end))return{k}}if(logOf(TODAY).some(x=>!x.end)&&mins(nowT())>=990&&!overtime)return{k:TODAY};return null};
+const staleRun=()=>{for(let i=7;i>=1;i--){const k=addDays(TODAY,-i);if(logOf(k).some(x=>!x.end))return{k}}if(logOf(TODAY).some(x=>!x.end)&&mins(nowT())>=DEm()&&!overtime)return{k:TODAY};return null};
 $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-stop]');if(!b)return;const st=staleRun();if(!st)return;const a=[...logOf(st.k)],r=a.find(x=>!x.end);if(!r)return;
-  let t=b.dataset.stop==='now'?nowT():b.dataset.stop==='1630'?'16:30':$('stopAt').value;
+  let t=b.dataset.stop==='now'?nowT():b.dataset.stop==='1630'?S().dayEnd:$('stopAt').value;
   if(!t){$('stopAt').focus();return}if(mins(t)<=mins(r.start)){t=b.dataset.stop==='1630'?r.start:null;if(!t){$('stopAt').style.outline='3px solid var(--warn)';return}}
   r.end=t;setLog(st.k,a);if(document.activeElement)document.activeElement.blur();render()});
 /* ---------- workday defaults: morning meeting, breaks, lunch ---------- */
@@ -783,13 +817,13 @@ const hhmm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart
 function dayPrompt(m){
   if(!(workday(TODAY)||overtime)||pr().off)return'';
   const a=logOf(TODAY),run=a.find(x=>!x.end),has=n=>a.some(x=>x.what===n),D=dayDefs(),meet=D[0];
-  if(!a.length&&m>=mins(meet.start)&&m<990&&!pr().meet){
+  if(!a.length&&m>=mins(meet.start)&&m<DEm()&&!pr().meet){
     const early=m<mins(meet.end);
     return `<span>The work timer isn't running.</span><span class="acts">${early?`<button class="mini" data-act="meet-run">Start ${esc(meet.name.toLowerCase())} (from ${t12(meet.start)})</button>`:`<button class="mini" data-act="meet-log">Log ${esc(meet.name.toLowerCase())} ${t12(meet.start)} to ${t12(meet.end)}, then start a task</button>`}<input type="time" id="actAt" aria-label="Started at" style="width:auto;min-height:36px;padding:4px 8px"><button class="mini" data-act="start-at">Started at this time</button><button class="mini" data-act="off">Not working today</button></span>`}
-  {const pf=prevFirstInfo();if(pf&&run&&!has(pf.t)&&!pr().first&&((run.what===meet.name&&m>=mins(meet.end)-2)||(!run.what&&a.every(x=>x===run||x.what===meet.name)))){
+  {const pf=S().firstPrompt?prevFirstInfo():null;if(pf&&run&&!has(pf.t)&&!pr().first&&((run.what===meet.name&&m>=mins(meet.end)-2)||(!run.what&&a.every(x=>x===run||x.what===meet.name)))){
     const from=pf.k===addDays(TODAY,-1)?'yesterday':parse(pf.k).toLocaleDateString(undefined,{weekday:'long'});
     return `<span>First task, from ${from}: ${esc(pf.t)}</span><span class="acts"><button class="mini" data-act="first-go" data-w="${esc(pf.t)}">Start it now</button><button class="mini" data-act="first-skip">Not today</button></span>`}}
-  if(m>=980&&m<990&&workday(TODAY)&&!pr().wrap&&(pr()['snz-wrap']||0)<=m&&a.length)return `<span>It's ${t12(nowT())}. Time to wrap up.</span><span class="acts"><button class="mini" data-act="wrap-go">Wrap up now</button><button class="mini" data-act="snooze" data-id="wrap">In 10 minutes</button></span>`;
+  if(m>=WRm()&&m<DEm()&&workday(TODAY)&&!pr().wrap&&(pr()['snz-wrap']||0)<=m&&a.length)return `<span>It's ${t12(nowT())}. Time to wrap up.</span><span class="acts"><button class="mini" data-act="wrap-go">Wrap up now</button><button class="mini" data-act="snooze" data-id="wrap">In ${S().snooze} minutes</button></span>`;
   if(run){const d=breakDefs().find(x=>x.name===run.what);const snooze=pr()['snz-'+(d&&d.id)]||0;const dur=d?mins(d.end)-mins(d.start):0;
     if(d&&m>=mins(run.start)+dur&&m>=snooze){const prev=[...a].reverse().find(x=>x.end&&x.what&&!breakDefs().some(y=>y.name===x.what)&&x.what!==meet.name);
       const endT=hhmm(mins(run.start)+dur),late=m>mins(endT);
@@ -806,7 +840,7 @@ $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   else if(act==='start-at'){const t=$('actAt').value;if(!t||mins(t)>m){$('actAt').focus();$('actAt').style.outline='3px solid var(--warn)';return}a=[{start:t,end:null,what:''}];focusWhat=true}
   else if(act==='off'){setPr('off',true);store.daysOff={...(store.daysOff||{}),[TODAY]:true};persist();render();return}
   else if(act==='skip'){setPr(d.id,'skip');render();return}
-  else if(act==='snooze'){setPr('snz-'+(d?d.id:b.dataset.id),m+10);render();return}
+  else if(act==='snooze'){setPr('snz-'+(d?d.id:b.dataset.id),m+S().snooze);render();return}
   else if(act==='wrap-go'){setPr('wrap','open');render();window.scrollTo({top:0,behavior:'smooth'});return}
   else if(act==='resume'){punch(b.dataset.w);return}
   else if(act==='end-now'){punch(b.dataset.w||'');return}
@@ -832,7 +866,7 @@ function renderAlert(){
   if($('alert').contains(document.activeElement))return;
   const m=mins(nowT());let html='';
   const stale=staleRun();
-  if(stale)html=`<span>${stale.k===TODAY?"It's past 4:30 and the work timer is still running.":`The work timer from ${esc(parse(stale.k).toLocaleDateString(undefined,{weekday:'long'}))} never stopped.`}</span><span class="acts">${stale.k===TODAY?'<button class="mini" data-stop="now">Stop now</button>':''}<button class="mini" data-stop="1630">Stop at 4:30</button><input type="time" id="stopAt" aria-label="Stop at time" style="width:auto;min-height:36px;padding:4px 8px"><button class="mini" data-stop="at">Stop at this time</button></span>`;
+  if(stale)html=`<span>${stale.k===TODAY?`It's past ${t12(S().dayEnd)} and the work timer is still running.`:`The work timer from ${esc(parse(stale.k).toLocaleDateString(undefined,{weekday:'long'}))} never stopped.`}</span><span class="acts">${stale.k===TODAY?'<button class="mini" data-stop="now">Stop now</button>':''}<button class="mini" data-stop="1630">Stop at ${t12(S().dayEnd)}</button><input type="time" id="stopAt" aria-label="Stop at time" style="width:auto;min-height:36px;padding:4px 8px"><button class="mini" data-stop="at">Stop at this time</button></span>`;
   if(!html){const next=evOf(TODAY).filter(e=>e.time&&mins(e.time)>=m&&mins(e.time)-m<=30)[0];
     if(next){const left=mins(next.time)-m;html=`<span>${esc(next.text)} ${left?`in ${left} min`:'now'}${next.loc?', '+esc(next.loc):''}</span>${next.link&&/^https:\/\//i.test(next.link)?`<a href="${esc(next.link)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}`}}
   if(!html)html=dayPrompt(m);
@@ -854,15 +888,15 @@ function planReminders(){
   const n=NT(),priv=n.private!==false,out=[],now=Math.floor(Date.now()/1000),horizon=now+3*86400-300;
   const add=(key,at,title,body,click)=>{if(at>now+60&&at<horizon)out.push({key,at,title,body,click:click||appUrl()})};
   for(let i=0;i<4;i++){const k=addDays(TODAY,i);
-    if(n.events!==false)evOf(k).forEach(e=>{if(!e.time)return;const at=epoch(k,e.time)-15*60;
+    if(n.events!==false)evOf(k).forEach(e=>{if(!e.time)return;const at=epoch(k,e.time)-S().evLead*60;
       add(`ev|${k}|${e.time}|${hash(e.text)}`,at,'Shift Card',priv?`${t12(e.time)}: something on your schedule. Open Shift Card.`:`${e.text} at ${t12(e.time)}${e.loc?', '+e.loc:''}`,!priv&&e.link&&/^https:\/\//i.test(e.link)?e.link:'')});
     if(n.day!==false&&workday(k)){const D=dayDefs();
       add(`meet|${k}`,epoch(k,D[0].start),'Shift Card',`${D[0].name} at ${t12(D[0].start)}. Start the work timer.`);
       D.slice(1).forEach(d=>add(`brk|${k}|${d.id}|${d.start}`,epoch(k,d.start),'Shift Card',`${d.name}, ${t12(d.start)} to ${t12(d.end)}. Log it in Shift Card.`));
-      add(`shut|${k}`,epoch(k,'16:20'),'Shift Card','Stop the work timer and do your shutdown.');
+      add(`shut|${k}`,epoch(k,S().wrapAt),'Shift Card','Stop the work timer and do your shutdown.');
       if(k===TODAY){const run=logOf(k).find(x=>!x.end),d=run&&D.slice(1).find(x=>x.name===run.what);
         if(d){const dur=mins(d.end)-mins(d.start);add(`brkend|${k}|${d.id}|${run.start}`,epoch(k,run.start)+dur*60,'Shift Card',`${d.name} started at ${t12(run.start)}. Your ${dur} minutes are up. Time to get back.`)}}}
-    if(n.tasks!==false){const due=tasks().filter(x=>!x.done&&x.due===k);if(due.length)add(`task|${k}|${due.length}`,epoch(k,'07:00'),'Shift Card',priv?`${due.length} task${due.length>1?'s':''} due today.`:'Due today: '+due.map(x=>x.t).join('; '))}
+    if(n.tasks!==false){const due=tasks().filter(x=>!x.done&&x.due===k);if(due.length)add(`task|${k}|${due.length}`,epoch(k,S().taskAt),'Shift Card',priv?`${due.length} task${due.length>1?'s':''} due today.`:'Due today: '+due.map(x=>x.t).join('; '))}
   }
   return out;
 }
@@ -896,7 +930,7 @@ window.addEventListener('online',ntQueue);
 window.__ntq=()=>{if(!ntBusy)ntQueue()};
 $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-stop]');if(!b||!b.classList.contains('pressed'))return;
   const act=b.dataset.act||'stop';let msg='Done.';
-  if(act==='wrap-go'||act==='first-skip')return;if(act==='off')msg='Prompts are off for today.';else if(act==='skip')msg='Skipped.';else if(act==='snooze')msg="OK. I'll ask again in 10 minutes.";
+  if(act==='wrap-go'||act==='first-skip')return;if(act==='off')msg='Prompts are off for today.';else if(act==='skip')msg='Skipped.';else if(act==='snooze')msg=`OK. I'll ask again in ${S().snooze} minutes.`;
   else if(act==='stop'){msg='Timer stopped.'}
   else{const r=logOf(TODAY).find(x=>!x.end);msg=r?`Logged. Now running: ${r.what||'new task, add what you are working on'} since ${t12(r.start)}.`:'Logged.'}
   ackText=msg;ackUntil=Date.now()+1000;renderAlert();setTimeout(renderAlert,1100)});
@@ -908,7 +942,7 @@ function render(){
   $('date').textContent=(cur===TODAY?'Today, ':'')+parse(cur).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});$('next').disabled=cur>=TODAY;
   if(tab==='today'){renderWrap();renderDone();renderNow();renderParts();renderPick();renderTasks();renderSched();renderLog();renderCard();{const w=firstWho(cur);$('firstLbl').textContent=w[0].toUpperCase()+w.slice(1)+' first task';$('firstHint').textContent=`It comes up at the start of ${w.replace(/'s$/,'')}.`;document.querySelectorAll('[data-h="first"] .lbl').forEach(el=>{if(el.firstChild&&el.firstChild.nodeType===3)el.firstChild.textContent=`Wrote down ${w} first task`})}}
   else if(tab==='plan')renderPlan();
-  else if(tab==='settings'){renderDefs();renderCatEdit();renderNT();renderHol()}
+  else if(tab==='settings'){renderApp();renderDefs();renderCatEdit();renderNT();renderHol()}
   else{if(!$('horizons').contains(document.activeElement))renderReview()}
 }
 setInterval(()=>{if(tab==='today'&&cur===TODAY&&editing<0&&document.activeElement!==$('runWhat')){renderWrap();renderDone();renderNow();if(!$('partBox').contains(document.activeElement))renderParts();renderPick();renderTasks();renderLog();renderCard()}},30000);
