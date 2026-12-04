@@ -190,8 +190,19 @@ task every monday: Update squawk list   (repeating: every day, workdays,
     <div class="grid">
       <div>
         <section class="panel" id="wrapPanel" hidden>
-          <div class="cardhead"><h2 style="margin:0">Wrap up the day</h2><button class="mini" id="wrapClose">Close</button></div>
-          <ol class="wsteps" id="wrapSteps"></ol>
+          <div class="cardhead"><h2 style="margin:0" id="wrapTitle">Wrap up the day</h2><button class="mini" id="wrapClose">Close</button></div>
+          <ol class="wsteps">
+            <li id="wS1"><h3 id="wS1h">Stop the timer</h3><div id="wStopBox"></div></li>
+            <li id="wS2"><h3 id="wS2h">Note what got done</h3><div id="wNoteBox"></div></li>
+            <li id="wS3"><h3>Open work and <span id="firstLbl">tomorrow's first task</span></h3>
+              <label class="f" style="margin:0">Open work <span class="hint">One line per job: the job, where it stands, the next step.</span><textarea id="openwork" rows="3"></textarea></label>
+              <label class="f" style="margin:0"><span id="firstLbl2">Tomorrow's first task</span> <span class="hint" id="firstHint">It comes up at the start of tomorrow.</span><input type="text" id="first"></label></li>
+            <li id="wS4"><h3>Shutdown checklist <span class="count" id="count" style="font-weight:400;font-size:14px"></span></h3>
+              <ul id="list"></ul>
+              <p class="foot">Tap once to sign, again for N/A, again to clear.</p>
+              <label class="f">Anything bugging me? <span class="hint">If it's still here in two days, say it out loud to someone.</span><textarea id="bugging" rows="2"></textarea></label>
+              <label class="f">One win today<input type="text" id="win"></label></li>
+          </ol>
           <div class="row"><button class="main" id="wrapDone">Done for the day</button></div>
           <p class="msg" id="wrapMsg" aria-live="polite"></p>
         </section>
@@ -243,16 +254,10 @@ task every monday: Update squawk list   (repeating: every day, workdays,
         </section>
       </div>
       <div>
-        <section class="panel">
-          <div class="cardhead"><h2 style="margin:0">Shutdown</h2><div class="count" id="count"></div></div>
-          <ul id="list"></ul>
-          <p class="foot">Tap once to sign, again for N/A, again to clear.</p>
-          <div class="fields">
-            <label class="f">Open work <span class="hint">One line per job in progress: the job, where it stands, the next step.</span><textarea id="openwork"></textarea></label>
-            <label class="f"><span id="firstLbl">Tomorrow's first task</span> <span class="hint" id="firstHint">It comes up at the start of tomorrow.</span><input type="text" id="first"></label>
-            <label class="f">Anything bugging me? <span class="hint">If it's still here in two days, say it out loud to someone.</span><textarea id="bugging"></textarea></label>
-            <label class="f">One win today<input type="text" id="win"></label>
-          </div>
+        <section class="panel" id="wrapMini">
+          <div class="cardhead"><h2 style="margin:0">Shutdown</h2><div class="count" id="miniCount"></div></div>
+          <p class="foot" id="miniTxt" style="margin:8px 0"></p>
+          <div class="row"><button class="main" id="wrapOpenBtn">Wrap up the day</button></div>
         </section>
       </div>
     </div>
@@ -298,6 +303,7 @@ task every monday: Update squawk list   (repeating: every day, workdays,
             <label class="f">Wrap-up reminder<input type="time" id="sWrap"></label>
             <label class="f">Snooze length, minutes<input type="number" id="sSnooze" min="1" max="120"></label>
             <h3 style="margin:16px 0 4px">Prompts</h3>
+            <label class="f" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" id="sAuto"> Stop the timer automatically at the end of the day</label>
             <label class="f" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" id="sNote"> Ask "What got done?" when a task ends</label>
             <label class="f" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" id="sFirst"> Offer yesterday's first task in the morning</label>
             <h3 style="margin:16px 0 4px">Work timer</h3>
@@ -392,7 +398,7 @@ const jewEve=k=>{const j=jewOn(addDays(k,1));return j&&j.start?j:null};
 const holidayOn=k=>holidaysFor(+k.slice(0,4))[k]||null;
 const closedIds=()=>{const c=typeof store!=='undefined'&&store.config;return c&&Array.isArray(c.hclosed)?c.hclosed:HCLOSED};
 const holidayClosed=k=>{const h=holidayOn(k);return !!(h&&closedIds().includes(h.id))};
-const SDEF={days:[1,2,3,4],dayStart:'06:00',dayEnd:'16:30',wrapAt:'16:20',sugDays:7,sugMax:8,logRows:3,snooze:10,notePrompt:true,firstPrompt:true,parts:true,pickDays:14,evLead:15,taskAt:'07:00'};
+const SDEF={days:[1,2,3,4],dayStart:'06:00',dayEnd:'16:30',wrapAt:'16:20',sugDays:7,sugMax:8,logRows:3,snooze:10,notePrompt:true,firstPrompt:true,autoStop:true,parts:true,pickDays:14,evLead:15,taskAt:'07:00'};
 const S=()=>{const c=(typeof store!=='undefined'&&store.config&&store.config.s)||{};return{...SDEF,...c}};
 const isWD=w=>S().days.includes(w),DSm=()=>mins(S().dayStart),DEm=()=>mins(S().dayEnd),WRm=()=>mins(S().wrapAt);
 const offDay=k=>{const w=parse(k).getDay();return(store.daysOff&&store.daysOff[k]===true)||(isWD(w)&&!workday(k))};
@@ -440,17 +446,24 @@ function renderPick(){if(!S().parts){$('pickPanel').hidden=true;return}const it=
   $('pickList').innerHTML=it.map(o=>`<li class="${o.x.p?'done':''}"><input type="checkbox" class="chk" data-pk="${o.k}|${o.ei}|${o.pi}"${o.x.p?' checked':''} aria-label="Picked"><span class="w" style="font-family:ui-monospace,Menlo,monospace">${esc(o.x.pn)}${o.x.q>1?' x'+o.x.q:''}<small class="loc" style="font-family:system-ui,sans-serif">${esc(o.what||'Untitled')}${o.k!==TODAY?', '+parse(o.k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):''}</small></span><span></span></li>`).join('');
   $('pickPanel').querySelector('h2').textContent=open?`Parts to pick (${open})`:'Parts to pick, all done'}
 const wrapOpen=()=>cur===TODAY&&pr().wrap==='open';
+const wrapShown=()=>cur!==TODAY||wrapOpen();
 const lastWork=()=>{const a=logOf(TODAY);return [...a].reverse().find(x=>x.end&&!dayDefs().some(d=>d.name===x.what))||null};
-function renderWrap(){const on=wrapOpen();$('wrapPanel').hidden=!on;if(!on)return;if($('wrapSteps').contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return;
-  const a=logOf(TODAY),run=a.find(x=>!x.end),d=dayOf(TODAY),lw=lastWork(),w=firstWho(TODAY),hs=habits(),nd=nDone(d),st=[];
-  st.push(run?`<li><h3>Stop the timer</h3><p class="foot" style="margin:0 0 8px">${esc(run.what||'Untitled task')}, running since ${t12(run.start)}.</p><div class="row"><input type="time" id="wStopAt" value="${nowT()}" style="width:auto"><button class="main" id="wStop">Stop at this time</button></div></li>`
-    :`<li class="done"><h3>Timer stopped</h3>${a.length?`<p class="foot" style="margin:0">Last entry ended at ${t12(a[a.length-1].end)}.</p>`:''}</li>`);
+function renderWrap(){const on=wrapShown(),today=cur===TODAY,d=dayOf(cur),hs=habits(),nd=nDone(d);
+  $('wrapPanel').hidden=!on;$('wrapMini').hidden=on;
+  const p=today?pr().wrap:'';$('miniCount').innerHTML=`<b>${nd}</b> of ${hs.length} signed`;
+  $('miniTxt').textContent=p==='done'?'Day wrapped up. Open it to change anything.':today?'Note the last task, set up tomorrow, and sign the checklist, all in one place.':'';
+  $('wrapOpenBtn').textContent=p==='done'?'Open the wrap-up':'Wrap up the day';
+  if(!on)return;
+  $('wrapTitle').textContent=today?'Wrap up the day':'Shutdown, '+parse(cur).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  $('wrapClose').hidden=!today;$('wrapDone').hidden=!today;$('wS1').hidden=true;$('wS2').hidden=!today;
+  $('wS3').classList.toggle('done',!!d.first);$('wS4').classList.toggle('done',hs.length>0&&nd===hs.length);
+  if(!today)return;
+  const a=logOf(TODAY),run=a.find(x=>!x.end),lw=(run&&!dayDefs().some(d=>d.name===run.what))?run:lastWork();
+  $('wS1').classList.toggle('done',!run);$('wS1h').textContent=run?'Stop the timer':'Timer stopped';
+  if(!$('wStopBox').contains(document.activeElement))$('wStopBox').innerHTML=run?`<p class="foot" style="margin:0 0 8px">${esc(run.what||'Untitled task')}, running since ${t12(run.start)}.</p><div class="row"><input type="time" id="wStopAt" value="${nowT()}" style="width:auto"><button class="main" id="wStop">Stop at this time</button></div>`:(a.length?`<p class="foot" style="margin:0">Last entry ended at ${t12(a[a.length-1].end)}.</p>`:'');
   const needNote=lw&&!lw.note&&!lw.wskip;
-  st.push(needNote&&!run?`<li><h3>What got done on ${esc(lw.what||'the last task')}?</h3><textarea id="wNote" rows="3" placeholder="Found...&#10;Did...&#10;Next..."></textarea><textarea id="wParts" rows="2" placeholder="Parts used, one per line (e.g. AN6-10A x2)" style="font:13px ui-monospace,Menlo,monospace">${esc(partsTxt(lw.parts))}</textarea><div class="row"><button class="main" id="wNoteSave">Save</button><button id="wNoteSkip">Skip</button></div></li>`
-    :`<li class="${run?'':'done'}"><h3>Note what got done</h3>${run?'<p class="foot" style="margin:0">After you stop the timer.</p>':''}</li>`);
-  st.push(`<li class="${d.first?'done':''}"><h3>Open work and ${esc(w)} first task</h3><textarea id="wOpen" rows="3" placeholder="One line per job: where it stands, the next step">${esc(d.openwork||'')}</textarea><input type="text" id="wFirst" placeholder="${esc(w[0].toUpperCase()+w.slice(1))} first task" value="${esc(d.first||'')}"></li>`);
-  st.push(`<li class="${nd===hs.length?'done':''}"><h3>Shutdown checklist</h3><p class="foot" style="margin:0 0 8px">${nd} of ${hs.length} signed.</p>${nd<hs.length?'<button id="wList">Go to the checklist</button>':''}</li>`);
-  $('wrapSteps').innerHTML=st.join('')}
+  $('wS2').classList.toggle('done',!needNote);$('wS2h').textContent=needNote?`What got done on ${lw.what||'the last task'}?`:'Note what got done';
+  if(!$('wNoteBox').contains(document.activeElement))$('wNoteBox').innerHTML=needNote?`<textarea id="wNote" rows="3" placeholder="Found...&#10;Did...&#10;Next..."></textarea>${S().parts?`<textarea id="wParts" rows="2" placeholder="Parts used, one per line (e.g. AN6-10A x2)" style="font:13px ui-monospace,Menlo,monospace">${esc(partsTxt(lw.parts))}</textarea>`:''}<div class="row"><button class="main" id="wNoteSave">Save</button><button id="wNoteSkip">Skip</button></div>`:(lw&&lw.note?`<p class="foot" style="margin:0">${esc(lw.note)}</p>`:'')}
 function renderDone(){if($('donePanel').contains(document.activeElement))return;const busy=wrapOpen()||(!$('alert').hidden&&!$('alert').classList.contains('ok'));const e=cur===TODAY&&!busy?askEntry():null;$('donePanel').hidden=!e;if(!e){if(store.noteAsk&&!askEntry()){delete store.noteAsk;persist()}return}
   $('doneWhat').textContent=`${e.what||'Untitled task'}, ${t12(e.start)} to ${t12(e.end)}`;$('doneParts').value=partsTxt(e.parts)}
 const evOf=k=>Array.isArray(store.events[k])?store.events[k]:[];
@@ -480,11 +493,11 @@ const showTab=t=>{tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.set
 function renderApp(){const c=S();$('ntEvL').textContent=`Schedule items, ${c.evLead} minutes before`;$('ntTkL').textContent=`Tasks due, at ${t12(c.taskAt)}`;$('ntDayL').textContent=`Workday: morning meeting, breaks, lunch, ${t12(c.wrapAt)} wrap-up`;
   if($('appBox').contains(document.activeElement))return;
   $('sDays').innerHTML=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((n,i)=>`<label class="f" style="display:flex;gap:4px;align-items:center;font-weight:400;margin:0"><input type="checkbox" class="chk" style="margin:0" data-sd="${i}"${c.days.includes(i)?' checked':''}>${n}</label>`).join('');
-  $('sStart').value=c.dayStart;$('sEnd').value=c.dayEnd;$('sWrap').value=c.wrapAt;$('sSnooze').value=c.snooze;$('sNote').checked=c.notePrompt;$('sFirst').checked=c.firstPrompt;$('sSugDays').value=c.sugDays;$('sSugMax').value=c.sugMax;$('sLogRows').value=c.logRows;$('sParts').checked=c.parts;$('sPickDays').value=c.pickDays;$('sEvLead').value=c.evLead;$('sTaskAt').value=c.taskAt}
+  $('sStart').value=c.dayStart;$('sEnd').value=c.dayEnd;$('sWrap').value=c.wrapAt;$('sSnooze').value=c.snooze;$('sNote').checked=c.notePrompt;$('sAuto').checked=c.autoStop;$('sFirst').checked=c.firstPrompt;$('sSugDays').value=c.sugDays;$('sSugMax').value=c.sugMax;$('sLogRows').value=c.logRows;$('sParts').checked=c.parts;$('sPickDays').value=c.pickDays;$('sEvLead').value=c.evLead;$('sTaskAt').value=c.taskAt}
 $('sSave').onclick=()=>{const n=(id,lo,hi)=>{const v=Math.round(+$(id).value);return isFinite(v)&&$(id).value!==''?Math.min(hi,Math.max(lo,v)):null};
   const days=[...document.querySelectorAll('[data-sd]')].filter(x=>x.checked).map(x=>+x.dataset.sd);if(!days.length){say('sMsg','Pick at least one work day.',1);return}
   const st=$('sStart').value,en=$('sEnd').value,wr=$('sWrap').value;if(!st||!en||mins(en)<=mins(st)){say('sMsg','The day has to end after it starts.',1);return}if(!wr||mins(wr)<mins(st)||mins(wr)>mins(en)){say('sMsg','Put the wrap-up reminder inside the workday.',1);return}
-  const v={days,dayStart:st,dayEnd:en,wrapAt:wr,snooze:n('sSnooze',1,120),notePrompt:$('sNote').checked,firstPrompt:$('sFirst').checked,sugDays:n('sSugDays',1,90),sugMax:n('sSugMax',0,20),logRows:n('sLogRows',1,50),parts:$('sParts').checked,pickDays:n('sPickDays',1,90),evLead:n('sEvLead',0,240),taskAt:$('sTaskAt').value||SDEF.taskAt};
+  const v={days,dayStart:st,dayEnd:en,wrapAt:wr,snooze:n('sSnooze',1,120),notePrompt:$('sNote').checked,autoStop:$('sAuto').checked,firstPrompt:$('sFirst').checked,sugDays:n('sSugDays',1,90),sugMax:n('sSugMax',0,20),logRows:n('sLogRows',1,50),parts:$('sParts').checked,pickDays:n('sPickDays',1,90),evLead:n('sEvLead',0,240),taskAt:$('sTaskAt').value||SDEF.taskAt};
   for(const k in v)if(v[k]===null)v[k]=SDEF[k];store.config=store.config||{};store.config.s=v;persist();if(document.activeElement)document.activeElement.blur();say('sMsg','Saved.');renderApp();if(window.__ntq)window.__ntq()};
 $('sReset').onclick=()=>{store.config=store.config||{};delete store.config.s;persist();if(document.activeElement)document.activeElement.blur();say('sMsg','Back to the defaults.');renderApp();if(window.__ntq)window.__ntq()};
 $('gearBtn').onclick=()=>showTab(tab==='settings'?'today':'settings');$('setBack').onclick=()=>showTab('today');
@@ -551,10 +564,10 @@ $('taskForm').addEventListener('submit',e=>{e.preventDefault();const v=$('taskIn
   $('taskIn').value='';$('taskDue').value='';$('taskRep').value='';$('taskDueLbl').textContent='Due (optional)';render();$('taskIn').focus()});
 
 /* ---------- work window: from settings, unless overtime ---------- */
-let overtime=false;
+let overtime=false;try{overtime=!!(store.prompts&&store.prompts[TODAY]&&store.prompts[TODAY].ot)}catch(e){}
 const workOn=()=>{if(overtime)return true;if(logOf(TODAY).some(x=>!x.end))return true;const m=mins(nowT());return workday(TODAY)&&m>=DSm()&&m<DEm()};
-$('otBtn').onclick=()=>{overtime=true;render()};
-$('otOff').onclick=()=>{overtime=false;render()};
+$('otBtn').onclick=()=>{overtime=true;setPr('ot',1);render()};
+$('otOff').onclick=()=>{overtime=false;setPr('ot',0);render()};
 $('offUndo').onclick=()=>{setPr('off',false);const o={...(store.daysOff||{})};delete o[TODAY];store.daysOff=o;persist();render()};
 
 /* ---------- today: now, chips, schedule ---------- */
@@ -595,13 +608,11 @@ $('pickCopy').onclick=()=>{const it=pickItems().filter(o=>!o.x.p);if(!it.length)
 $('doneSkip').onclick=()=>{delete store.noteAsk;persist();$('doneNote').value='';if(document.activeElement)document.activeElement.blur();render()};
 $('wrapBtn').onclick=()=>{setPr('wrap','open');render();window.scrollTo({top:0,behavior:'smooth'})};
 $('wrapClose').onclick=()=>{setPr('wrap','closed');render()};
-$('wrapDone').onclick=()=>{const run=logOf(TODAY).find(x=>!x.end);if(run){say('wrapMsg','Stop the timer first.',1);return}setPr('wrap','done');ackText=`Done. See you ${firstWho(TODAY).replace(/'s$/,'')}.`;ackUntil=Date.now()+2500;render();setTimeout(renderAlert,2600)};
-$('wrapSteps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='wStop'){const t=$('wStopAt').value,a=[...logOf(TODAY)],run=a.find(x=>!x.end);if(!run)return;if(!t||mins(t)<mins(run.start)||mins(t)>mins(nowT())){$('wStopAt').focus();say('wrapMsg','Pick a time between the start and now.',1);return}run.end=t;say('wrapMsg','');setLog(TODAY,a.filter(x=>x.end!==x.start||x.what));if(store.noteAsk)delete store.noteAsk;persist();render()}
-  else if(b.id==='wNoteSave'||b.id==='wNoteSkip'){const lw=lastWork();if(!lw)return;if(b.id==='wNoteSave'){const v=$('wNote').value.trim(),ps=txtParts($('wParts').value,lw.parts);if(v)lw.note=v;if(ps.length)lw.parts=ps;if(!v&&!ps.length){$('wNote').focus();return}}else lw.wskip=1;delete store.noteAsk;persist();render()}
-  else if(b.id==='wList'){const c=$('list').closest('section');c.scrollIntoView({behavior:'smooth',block:'start'})}});
-$('wrapSteps').addEventListener('input',e=>{if(e.target.id==='wOpen')setDay(TODAY,{openwork:e.target.value});if(e.target.id==='wFirst')setDay(TODAY,{first:e.target.value});renderCard()});
-$('wrapSteps').addEventListener('focusout',e=>{if(e.target.id==='wFirst'||e.target.id==='wOpen')setTimeout(()=>{if(!$('wrapSteps').contains(document.activeElement))renderWrap()},50)});
+$('wrapDone').onclick=()=>{setPr('wrap','done');ackText=`Done. See you ${firstWho(TODAY).replace(/'s$/,'')}.`;ackUntil=Date.now()+2500;render();setTimeout(renderAlert,2600)};
+$('wrapPanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='wStop'){const t=$('wStopAt').value,a=[...logOf(TODAY)],run=a.find(x=>!x.end);if(!run)return;if(!t||mins(t)<mins(run.start)||mins(t)>mins(nowT())){$('wStopAt').focus();say('wrapMsg','Pick a time between the start and now.',1);return}run.end=t;say('wrapMsg','');if(document.activeElement)document.activeElement.blur();setLog(TODAY,a.filter(x=>x.end!==x.start||x.what));if(store.noteAsk)delete store.noteAsk;persist();render()}
+  else if(b.id==='wNoteSave'||b.id==='wNoteSkip'){const r0=runEntry(),lw=(r0&&!dayDefs().some(d=>d.name===r0.what))?r0:lastWork();if(!lw)return;if(b.id==='wNoteSave'){const v=$('wNote').value.trim(),ps=$('wParts')?txtParts($('wParts').value,lw.parts):[];if(v)lw.note=v;if(ps.length)lw.parts=ps;if(!v&&!ps.length){$('wNote').focus();return}}else lw.wskip=1;delete store.noteAsk;persist();if(document.activeElement)document.activeElement.blur();render()}});
+$('wrapOpenBtn').onclick=()=>{setPr('wrap','open');render();window.scrollTo({top:0,behavior:'smooth'})};
 $('stopBtn').onclick=()=>{const a=[...logOf(TODAY)];a.forEach(x=>{if(!x.end)x.end=nowT()});setLog(TODAY,a);render()};
 let whatT;
 $('runWhat').addEventListener('input',e=>{clearTimeout(whatT);const v=e.target.value;whatT=setTimeout(()=>{setRunWhat(v.trim());renderLog()},600)});
@@ -623,7 +634,7 @@ function renderLog(){
     const end=e.end||(live?nowT():e.start),d=Math.max(0,mins(end)-mins(e.start));
     if(i>0){const pe=a[i-1].end;if(pe&&mins(e.start)>mins(pe))rows+=`<li class="gap"><span class="t">${t12(pe)}</span><span class="w">${dur(mins(e.start)-mins(pe))} not logged</span><button class="mini" data-fill="${i}">Add to ${esc(a[i-1].what||'previous entry')}</button><button class="mini" data-pull="${i}">Start ${esc(e.what||'next entry')} at ${t12(pe)}</button></li>`}
     rows+=i===editing?`<li><div class="ed"><label class="f">From<input type="time" data-ef="start" value="${esc(e.start)}"></label><label class="f">To<input type="time" data-ef="end" value="${esc(e.end||'')}"${e.end?'':' disabled'}></label>${(cur===TODAY&&(!e.end||i===a.length-1))?`<label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" data-ef="running"${e.end?'':' checked'}> Still running</label>`:''}<input type="text" data-ef="what" value="${esc(e.what)}" aria-label="What"><textarea data-ef="note" rows="3" placeholder="What got done (optional)" aria-label="Note" style="grid-column:1/-1;font:inherit;padding:8px">${esc(e.note||'')}</textarea><textarea data-ef="parts" rows="2" placeholder="Parts used, one per line (e.g. AN6-10A x2)" aria-label="Parts" style="grid-column:1/-1;font:13px ui-monospace,Menlo,monospace;padding:8px">${esc(partsTxt(e.parts))}</textarea><button class="main" data-save="${i}">Save</button><button data-cancel="1">Cancel</button><button data-del="${i}" style="grid-column:1/-1;color:var(--warn);border-color:var(--warn)">Delete entry</button></div></li>`
-      :i<cut?'':`<li class="tap ${e.end?'':'running'}" data-edit="${i}" role="button" tabindex="0" aria-label="Edit ${esc(e.what||'entry')}"><span class="t">${t12(e.start)}<small>${dur(d)}</small></span><span class="w">${e.what?esc(e.what):'<em>Untitled</em>'}${e.note?`<small class="note">${esc(e.note)}</small>`:''}${e.parts&&e.parts.length?`<small class="parts">Parts: ${e.parts.map(x=>esc(x.pn)+(x.q>1?' x'+x.q:'')+(x.p?' &#10003;':'')).join(', ')}</small>`:''}</span><span class="chev" aria-hidden="true">&#8250;</span></li>`;
+      :i<cut?'':`<li class="tap ${e.end?'':'running'}" data-edit="${i}" role="button" tabindex="0" aria-label="Edit ${esc(e.what||'entry')}"><span class="t">${t12(e.start)}<small>${dur(d)}</small></span><span class="w">${e.what?esc(e.what):'<em>Untitled</em>'}${e.auto?'<small class="loc">Stopped automatically at end of day</small>':''}${e.note?`<small class="note">${esc(e.note)}</small>`:''}${e.parts&&e.parts.length?`<small class="parts">Parts: ${e.parts.map(x=>esc(x.pn)+(x.q>1?' x'+x.q:'')+(x.p?' &#10003;':'')).join(', ')}</small>`:''}</span><span class="chev" aria-hidden="true">&#8250;</span></li>`;
   });
   if(logAll&&a.length>S().logRows+1&&editing<0)rows+=`<li class="more"><button class="mini" data-more="0">Show fewer</button></li>`;
   $('log').innerHTML=rows||'<li class="empty">No entries yet.</li>';
@@ -802,6 +813,10 @@ $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act],[da
   if(alertLock||Date.now()<ackUntil){e.stopImmediatePropagation();e.preventDefault();return}
   const needsTime=(b.dataset.act==='start-at'&&!$('actAt').value)||(b.dataset.stop==='at'&&!$('stopAt').value);if(needsTime)return;
   alertLock=true;b.classList.add('pressed');b.textContent='Logging...';if(document.activeElement)document.activeElement.blur();setTimeout(()=>{alertLock=false},1500)},true);
+function autoStop(){if(!S().autoStop)return;let ch=false;
+  for(let i=7;i>=0;i--){const k=addDays(TODAY,-i);if(k===TODAY&&(overtime||mins(nowT())<DEm()))continue;const a=logOf(k),r=a.find(x=>!x.end);
+    if(r&&mins(r.start)<DEm()){r.end=S().dayEnd;r.auto=1;store.logs[k]=a;ch=true;if(k===TODAY)setPr('autostop',r.what||'')}}
+  if(ch){try{checkAsk(TODAY)}catch(e){}persist()}}
 const staleRun=()=>{for(let i=7;i>=1;i--){const k=addDays(TODAY,-i);if(logOf(k).some(x=>!x.end))return{k}}if(logOf(TODAY).some(x=>!x.end)&&mins(nowT())>=DEm()&&!overtime)return{k:TODAY};return null};
 $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-stop]');if(!b)return;const st=staleRun();if(!st)return;const a=[...logOf(st.k)],r=a.find(x=>!x.end);if(!r)return;
   let t=b.dataset.stop==='now'?nowT():b.dataset.stop==='1630'?S().dayEnd:$('stopAt').value;
@@ -815,6 +830,7 @@ const setPr=(k,v)=>{store.prompts={[TODAY]:{...pr(),[k]:v}};persist()};
 const breakDefs=()=>dayDefs().filter(d=>d.id!=='meet');
 const hhmm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
 function dayPrompt(m){
+  if(pr().autostop!==undefined&&!pr().autoAck&&!overtime&&m<DEm()+180){const w=pr().autostop;return `<span>The work timer stopped at ${t12(S().dayEnd)}.</span><span class="acts"><button class="mini" data-act="ot-go" data-w="${esc(w)}">Working overtime? Restart from ${t12(S().dayEnd)}</button><button class="mini" data-act="ot-ok">OK</button></span>`}
   if(!(workday(TODAY)||overtime)||pr().off)return'';
   const a=logOf(TODAY),run=a.find(x=>!x.end),has=n=>a.some(x=>x.what===n),D=dayDefs(),meet=D[0];
   if(!a.length&&m>=mins(meet.start)&&m<DEm()&&!pr().meet){
@@ -846,6 +862,8 @@ $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
   else if(act==='end-now'){punch(b.dataset.w||'');return}
   else if(act==='end-at'){const t=b.dataset.t;if(!run||mins(t)<=mins(run.start)||mins(t)>m)return;run.end=t;a.push({start:t,end:null,what:b.dataset.w||''});focusWhat=!b.dataset.w}
   else if(act==='newtask'){punch('');return}
+  else if(act==='ot-ok'){setPr('autoAck',1);render();return}
+  else if(act==='ot-go'){setPr('autoAck',1);overtime=true;setPr('ot',1);if(run)return;a.push({start:S().dayEnd,end:null,what:b.dataset.w||''});focusWhat=!b.dataset.w}
   else if(act==='first-skip'){setPr('first','skip');render();return}
   else if(act==='first-go'){setPr('first',1);if(run&&!run.what){run.what=b.dataset.w}else{punch(b.dataset.w);return}}
   else if(act==='brk-now'){punch(d.name);return}
@@ -874,7 +892,7 @@ function renderAlert(){
   $('alert').innerHTML=html;$('alert').hidden=!html;
   if(tab==='today'&&typeof renderDone==='function')renderDone();
 }
-setInterval(renderAlert,30000);
+setInterval(()=>{const n=JSON.stringify(store.logs[TODAY]||[]);autoStop();if(JSON.stringify(store.logs[TODAY]||[])!==n)render();else renderAlert()},30000);
 
 
 /* ---------- notifications through ntfy ---------- */
@@ -930,17 +948,17 @@ window.addEventListener('online',ntQueue);
 window.__ntq=()=>{if(!ntBusy)ntQueue()};
 $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-stop]');if(!b||!b.classList.contains('pressed'))return;
   const act=b.dataset.act||'stop';let msg='Done.';
-  if(act==='wrap-go'||act==='first-skip')return;if(act==='off')msg='Prompts are off for today.';else if(act==='skip')msg='Skipped.';else if(act==='snooze')msg=`OK. I'll ask again in ${S().snooze} minutes.`;
+  if(act==='wrap-go'||act==='first-skip'||act==='ot-ok')return;if(act==='ot-go')msg='Overtime. Timer restarted.';else if(act==='off')msg='Prompts are off for today.';else if(act==='skip')msg='Skipped.';else if(act==='snooze')msg=`OK. I'll ask again in ${S().snooze} minutes.`;
   else if(act==='stop'){msg='Timer stopped.'}
   else{const r=logOf(TODAY).find(x=>!x.end);msg=r?`Logged. Now running: ${r.what||'new task, add what you are working on'} since ${t12(r.start)}.`:'Logged.'}
   ackText=msg;ackUntil=Date.now()+1000;renderAlert();setTimeout(renderAlert,1100)});
 
 /* ---------- render ---------- */
 function render(){
-  renderAlert();
+  autoStop();renderAlert();
   $('streak').textContent=streak();
   $('date').textContent=(cur===TODAY?'Today, ':'')+parse(cur).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});$('next').disabled=cur>=TODAY;
-  if(tab==='today'){renderWrap();renderDone();renderNow();renderParts();renderPick();renderTasks();renderSched();renderLog();renderCard();{const w=firstWho(cur);$('firstLbl').textContent=w[0].toUpperCase()+w.slice(1)+' first task';$('firstHint').textContent=`It comes up at the start of ${w.replace(/'s$/,'')}.`;document.querySelectorAll('[data-h="first"] .lbl').forEach(el=>{if(el.firstChild&&el.firstChild.nodeType===3)el.firstChild.textContent=`Wrote down ${w} first task`})}}
+  if(tab==='today'){renderWrap();renderDone();renderNow();renderParts();renderPick();renderTasks();renderSched();renderLog();renderCard();{const w=firstWho(cur);$('firstLbl').textContent=w+' first task';$('firstLbl2').textContent=w[0].toUpperCase()+w.slice(1)+' first task';$('firstHint').textContent=`It comes up at the start of ${w.replace(/'s$/,'')}.`;document.querySelectorAll('[data-h="first"] .lbl').forEach(el=>{if(el.firstChild&&el.firstChild.nodeType===3)el.firstChild.textContent=`Wrote down ${w} first task`})}}
   else if(tab==='plan')renderPlan();
   else if(tab==='settings'){renderApp();renderDefs();renderCatEdit();renderNT();renderHol()}
   else{if(!$('horizons').contains(document.activeElement))renderReview()}
