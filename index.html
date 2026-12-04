@@ -189,6 +189,10 @@ task every monday: Update squawk list   (repeating: every day, workdays,
     <div class="datenav"><button id="prev" aria-label="Previous day">&#8249;</button><div class="d" id="date"></div><button id="next" aria-label="Next day">&#8250;</button></div>
     <div class="grid">
       <div>
+        <section class="panel" id="schedPanel">
+          <h2>Schedule</h2>
+          <ul class="sched" id="sched"></ul>
+        </section>
         <section class="panel" id="wrapPanel" hidden>
           <div class="cardhead"><h2 style="margin:0" id="wrapTitle">Wrap up the day</h2><button class="mini" id="wrapClose">Close</button></div>
           <ol class="wsteps">
@@ -227,21 +231,6 @@ task every monday: Update squawk list   (repeating: every day, workdays,
         </section>
         <div class="row" id="otRow" style="margin:-6px 0 18px" hidden><button id="otBtn">Working overtime? Show the work timer</button></div>
         <div class="row" id="offRow" style="margin:-6px 0 18px" hidden><span class="foot" style="align-self:center;margin:0">Workday prompts are off today.</span><button class="mini" id="offUndo">Turn them back on</button></div>
-        <section class="panel" id="taskPanel">
-          <h2>Tasks</h2>
-          <ul class="checks" id="tasks"></ul>
-          <form class="addrow" id="taskForm"><input class="wide" type="text" id="taskIn" placeholder="Add a task" aria-label="New task"><label class="f"><span id="taskDueLbl">Due (optional)</span><input type="date" id="taskDue"></label><label class="f">Repeat<select id="taskRep"><option value="">Never</option><option value="daily">Every day</option><option value="workdays">Workdays</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label><button class="main wide">Add task</button></form>
-        </section>
-        <section class="panel" id="pickPanel" hidden>
-          <h2>Parts to pick</h2>
-          <p class="foot" style="margin-top:0">Check each one off once it's on the work order in QMX.</p>
-          <ul class="checks" id="pickList"></ul>
-          <div class="row"><button class="mini" id="pickCopy">Copy list</button></div><div class="foot" id="pickMsg"></div>
-        </section>
-        <section class="panel" id="schedPanel">
-          <h2>Schedule</h2>
-          <ul class="sched" id="sched"></ul>
-        </section>
         <section class="panel">
           <h2>Time log</h2>
           <div class="sum" id="logSum"></div>
@@ -252,12 +241,23 @@ task every monday: Update squawk list   (repeating: every day, workdays,
           <div class="row"><button id="copyLog">Copy for timesheet</button></div>
           <p class="msg" id="logMsg" aria-live="polite"></p>
         </section>
+        <section class="panel" id="pickPanel" hidden>
+          <h2>Parts to pick</h2>
+          <p class="foot" style="margin-top:0">Check each one off once it's on the work order in QMX.</p>
+          <ul class="checks" id="pickList"></ul>
+          <div class="row"><button class="mini" id="pickCopy">Copy list</button></div><div class="foot" id="pickMsg"></div>
+        </section>
       </div>
       <div>
         <section class="panel" id="wrapMini">
           <div class="cardhead"><h2 style="margin:0">Shutdown</h2><div class="count" id="miniCount"></div></div>
           <p class="foot" id="miniTxt" style="margin:8px 0"></p>
           <div class="row"><button class="main" id="wrapOpenBtn">Wrap up the day</button></div>
+        </section>
+        <section class="panel" id="taskPanel">
+          <h2>Tasks</h2>
+          <ul class="checks" id="tasks"></ul>
+          <form class="addrow" id="taskForm"><input class="wide" type="text" id="taskIn" placeholder="Add a task" aria-label="New task"><label class="f"><span id="taskDueLbl">Due (optional)</span><input type="date" id="taskDue"></label><label class="f">Repeat<select id="taskRep"><option value="">Never</option><option value="daily">Every day</option><option value="workdays">Workdays</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label><button class="main wide">Add task</button></form>
         </section>
       </div>
     </div>
@@ -567,7 +567,7 @@ $('taskForm').addEventListener('submit',e=>{e.preventDefault();const v=$('taskIn
 let overtime=false;try{overtime=!!(store.prompts&&store.prompts[TODAY]&&store.prompts[TODAY].ot)}catch(e){}
 const workOn=()=>{if(overtime)return true;if(logOf(TODAY).some(x=>!x.end))return true;const m=mins(nowT());return workday(TODAY)&&m>=DSm()&&m<DEm()};
 $('otBtn').onclick=()=>{overtime=true;setPr('ot',1);render()};
-$('otOff').onclick=()=>{overtime=false;setPr('ot',0);render()};
+$('otOff').onclick=()=>{const a=[...logOf(TODAY)],r=a.find(x=>!x.end);if(r){r.end=nowT();setLog(TODAY,a.filter(x=>x.end!==x.start||x.what))}overtime=false;setPr('ot',0);if(document.activeElement)document.activeElement.blur();render()};
 $('offUndo').onclick=()=>{setPr('off',false);const o={...(store.daysOff||{})};delete o[TODAY];store.daysOff=o;persist();render()};
 
 /* ---------- today: now, chips, schedule ---------- */
@@ -582,7 +582,7 @@ let lastPunch=0;
 const punch=(what='')=>{if(Date.now()-lastPunch<1500)return;lastPunch=Date.now();const a=[...logOf(TODAY)];const t=nowT();a.forEach(x=>{if(!x.end)x.end=t});const keep=a.filter(x=>!(x.start===t&&x.end===t&&!x.what));keep.push({start:t,end:null,what});setLog(TODAY,keep);editing=-1;render();if(!what){$('runWhat').value='';$('runWhat').focus()}};
 const setRunWhat=v=>{const a=[...logOf(TODAY)];const r=a.find(x=>!x.end);if(!r||r.what===v)return;r.what=v;setLog(TODAY,a)};
 function renderNow(){
-  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!r&&!inWin)}if(!on)return;
+  const isToday=cur===TODAY,on=isToday&&workOn();$('nowPanel').hidden=!on;$('otRow').hidden=!isToday||on;$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!inWin);$('otOff').textContent=r?'Done with overtime? Stop the timer and hide it':'Done with overtime? Hide the work timer'}if(!on)return;
   const a=logOf(TODAY),run=a.find(e=>!e.end);
   $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=DEm()&&!overtime?`. It's past ${t12(S().dayEnd)}. Stop it if you're done for the day.`:''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
   $('whatBox').hidden=!run;$('stopBtn').hidden=true;$('wrapBtn').hidden=wrapOpen();
