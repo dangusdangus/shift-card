@@ -604,15 +604,15 @@ const recLabel=r=>r.freq==='daily'?'Every day':r.freq==='workdays'?'Workdays':r.
 const occurs=(r,k)=>{if(k<r.start||(r.until&&k>r.until))return false;const d=parse(k),wd=d.getDay();if(r.freq==='daily')return true;if(r.freq==='workdays')return isWD(wd);if(r.freq==='weekly')return (r.days||[]).includes(wd);if(r.freq==='monthly'){const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()===Math.min(r.dom,last)}return false};
 const recState=(id,k)=>{const m=store.recurDone&&store.recurDone[id];return m?m[k]:undefined};
 const setRecState=(id,k,v)=>{const all={...(store.recurDone||{})};const m={...(all[id]||{})};if(v)m[k]=v;else delete m[k];all[id]=m;store.recurDone=all;persist()};
-const addRecur=(t,r,start)=>{store.recur=[...recurs(),{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,...r,start:start||TODAY,until:''}];persist()};
-const recurFor=k=>recurs().filter(r=>occurs(r,k)&&recState(r.id,k)!=='skip').map(r=>({id:'R|'+r.id+'|'+k,t:r.t,due:k,done:recState(r.id,k)==='done',doneOn:k,rec:r}));
+const addRecur=(t,r,start,cat)=>{store.recur=[...recurs(),{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,...r,start:start||TODAY,until:'',cat:cat||'other'}];persist()};
+const recurFor=k=>recurs().filter(r=>occurs(r,k)&&recState(r.id,k)!=='skip').map(r=>({id:'R|'+r.id+'|'+k,t:r.t,due:k,cat:r.cat||'other',done:recState(r.id,k)==='done',doneOn:k,rec:r}));
 let recDel='';
 const tasksFor=k=>[...recurFor(k),...tasks()].filter(x=>x.done?x.doneOn===k:(!tStart(x)||tStart(x)<=k)).sort((a,b)=>(a.done-b.done)||((a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0));
 function renderTasks(){if(!$('taskCats').contains(document.activeElement)){const sel=($('taskCats').querySelector('input:checked')||{}).value||'other';$('taskCats').innerHTML=catPicker('tkcat',sel)}
   const list=tasksFor(cur),work=cur===TODAY&&workOn();
   $('tasks').innerHTML=list.length?list.map(x=>{const late=!x.done&&x.due&&x.due<cur;const dueTxt=x.due?(x.due===cur?'Due today':late?'Overdue, due '+shortD(x.due):'Due '+shortD(x.due)+(tStart(x)<x.due?', started '+shortD(tStart(x)):'')):'';if(!x.rec&&tkEdit===x.id)return `<li>${taskEditor(x)}</li>`;
     if(x.rec&&recDel===x.id)return `<li><span></span><span class="w">${esc(x.t)}<small class="loc">${esc(recLabel(x.rec))}</small></span><span class="acts"><button class="mini" data-rskip="${esc(x.id)}">Skip this one</button><button class="mini" data-rstop="${esc(x.id)}">Stop repeating</button><button class="mini" data-rcancel="1">Cancel</button></span></li>`;
-    return `<li class="${x.done?'done':''}" style="box-shadow:inset 4px 0 0 ${x.rec?'transparent':tCol(x)};padding-left:10px"><input type="checkbox" class="chk" data-tk="${esc(x.id)}"${x.done?' checked':''} aria-label="Done"><span class="w">${esc(x.t)}${x.rec?`<span class="rec">&#8635; ${esc(recLabel(x.rec))}</span>`:''}${dueTxt&&!x.rec?`<small class="loc"${late?' style="color:var(--warn)"':''}>${esc(dueTxt)}</small>`:''}</span><span>${work&&!x.done?`<button data-tkstart="${esc(x.id)}">Start</button>`:''}${x.rec?`<button data-tkdel="${esc(x.id)}" aria-label="Remove task">&#10005;</button>`:`<button class="mini" data-tkedit="${esc(x.id)}">Edit</button>`}</span></li>`}).join(''):'<li class="empty">Nothing on your list today.</li>';
+    return `<li class="${x.done?'done':''}" style="box-shadow:inset 4px 0 0 ${tCol(x)};padding-left:10px"><input type="checkbox" class="chk" data-tk="${esc(x.id)}"${x.done?' checked':''} aria-label="Done"><span class="w">${esc(x.t)}${x.rec?`<span class="rec">&#8635; ${esc(recLabel(x.rec))}</span>`:''}${dueTxt&&!x.rec?`<small class="loc"${late?' style="color:var(--warn)"':''}>${esc(dueTxt)}</small>`:''}</span><span>${work&&!x.done&&catOf(x.cat).id==='work'?`<button data-tkstart="${esc(x.id)}">Start</button>`:''}${x.rec?`<button data-tkdel="${esc(x.id)}" aria-label="Remove task">&#10005;</button>`:`<button class="mini" data-tkedit="${esc(x.id)}">Edit</button>`}</span></li>`}).join(''):'<li class="empty">Nothing on your list today.</li>';
   {const up=tasks().filter(x=>!x.done&&tStart(x)>cur&&tStart(x)<=addDays(cur,7));$('tasksSoon').textContent=up.length?`Coming up this week: ${up.map(x=>x.t+' ('+shortD(tStart(x))+')').join(', ')}`:'';$('tasksSoon').hidden=!up.length}
 }
 $('tasks').addEventListener('change',e=>{const id=e.target.dataset.tk;if(!id)return;if(id.startsWith('R|')){const[,rid,k]=id.split('|');setRecState(rid,k,e.target.checked?'done':'');render();return}store.tasks=tasks().map(x=>x.id===id?{...x,done:e.target.checked,doneOn:e.target.checked?cur:''}:x);persist();render()});
@@ -629,7 +629,7 @@ const fClose=id=>{$(id).hidden=true;if(id==='taskForm')$('taskNew').hidden=false
 $('taskNew').onclick=()=>fOpen('taskForm','taskNew','taskIn');$('evNew').onclick=()=>fOpen('evForm','evNew','evText');$('ptNew').onclick=()=>fOpen('ptBox','ptNew','ptIn');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fclose]');if(b)fClose(b.dataset.fclose)});
 $('taskForm').addEventListener('submit',e=>{e.preventDefault();const v=$('taskIn').value.trim();if(!v)return;const rep=$('taskRep').value;
-  if(rep){const st=$('taskDue').value||cur,d=parse(st);addRecur(v,rep==='weekly'?{freq:'weekly',days:[d.getDay()]}:rep==='monthly'?{freq:'monthly',dom:d.getDate()}:{freq:rep},st)}else addTask(v,$('taskDue').value||$('taskStart').value,$('taskStart').value||$('taskDue').value,($('taskCats').querySelector('input:checked')||{}).value);
+  if(rep){const st=$('taskDue').value||cur,d=parse(st);addRecur(v,rep==='weekly'?{freq:'weekly',days:[d.getDay()]}:rep==='monthly'?{freq:'monthly',dom:d.getDate()}:{freq:rep},st,($('taskCats').querySelector('input:checked')||{}).value)}else addTask(v,$('taskDue').value||$('taskStart').value,$('taskStart').value||$('taskDue').value,($('taskCats').querySelector('input:checked')||{}).value);
   $('taskIn').value='';$('taskDue').value='';$('taskStart').value='';$('taskStartBox').hidden=false;$('taskRep').value='';$('taskDueLbl').textContent='Due (optional)';fClose('taskForm');render()});
 
 /* ---------- work window: from settings, unless overtime ---------- */
@@ -661,7 +661,7 @@ function renderNow(){
   {const onBrk=run&&dayDefs().some(d=>d.id!=='meet'&&d.name===run.what),L=dayDefs().find(d=>d.id==='lunch'),lDone=a.some(x=>x.what===L.name),b=pickBreak();
    $('brkRow').hidden=!!onBrk;$('brkBtn').textContent='Start '+b.name.toLowerCase();$('lunchBtn').hidden=lDone}
   if(run&&document.activeElement!==$('runWhat'))$('runWhat').value=run.what||'';
-  const sched=tasksFor(TODAY).filter(x=>!x.done).map(x=>x.t),f=prevFirst();
+  const sched=tasksFor(TODAY).filter(x=>!x.done&&catOf(x.cat).id==='work').map(x=>x.t),f=prevFirst();
   const opts=[];const add=(w,c)=>{if(w&&!opts.some(o=>o.w.toLowerCase()===w.toLowerCase())&&!(run&&run.what===w))opts.push({w,c})};
   if(f)add(f,'sched');sched.forEach(w=>add(w,'sched'));recent().forEach(w=>add(w,''));
   const shown=opts.slice(0,S().sugMax);$('chipTools').hidden=!shown.some(o=>!o.c);$('chipEdit').textContent=chipEditing?'Done removing':'Remove suggestions';
