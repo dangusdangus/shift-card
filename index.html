@@ -49,6 +49,32 @@ label.f{display:grid;gap:6px;font-weight:600;font-size:15px}.hint{font-weight:40
 ul{list-style:none;margin:0;padding:0}
 details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:40px;display:flex;align-items:center}
 .datenav{display:flex;align-items:center;gap:6px;margin-bottom:14px}.datenav button{width:44px;padding:0}.datenav .d{font:700 22px "Arial Narrow","Roboto Condensed",Arial,sans-serif;flex:1;text-align:center}
+
+/* ---------- color: one accent per kind of panel ---------- */
+:root{--cBlue:light-dark(#2563c9,#5b9cf0);--cGreen:light-dark(#1f7a4d,#4cc38a);--cTeal:light-dark(#16798a,#45bccf);--cAmber:light-dark(#9a6b00,#f2b705);--cViolet:light-dark(#6b4fc4,#a98bf0);--cPink:light-dark(#b0407f,#e57ab9);--cOrange:light-dark(#b4532a,#f0946a);--cSlate:light-dark(#4f6272,#9fb3c4);--onAc:light-dark(#ffffff,#10161a)}
+.panel{--ac:var(--cSlate);border-top:4px solid var(--ac);background:linear-gradient(color-mix(in srgb,var(--ac) 9%,var(--card)),var(--card) 72px)}
+.panel h2{color:color-mix(in srgb,var(--ac) 55%,var(--ink))}
+.panel button.main{background:var(--ac);border-color:var(--ac);color:var(--onAc)}
+.panel summary{color:color-mix(in srgb,var(--ac) 60%,var(--mute))}
+#schedPanel,#v-plan .panel{--ac:var(--cBlue)}
+#nowPanel{--ac:var(--cGreen)}#nowPanel .run{color:var(--cGreen)}
+#logPanel{--ac:var(--cTeal)}
+#wrapPanel,#wrapMini{--ac:var(--cAmber)}
+#donePanel{--ac:var(--cViolet)}
+#taskPanel{--ac:var(--cPink)}
+#pickPanel{--ac:var(--cOrange)}
+#v-review .panel{--ac:var(--cViolet)}
+#v-settings .panel{--ac:var(--cSlate)}
+.tabs button[data-tab=today][aria-selected=true]{background:var(--cGreen);border-color:var(--cGreen);color:var(--onAc)}
+.tabs button[data-tab=plan][aria-selected=true]{background:var(--cBlue);border-color:var(--cBlue);color:var(--onAc)}
+.tabs button[data-tab=review][aria-selected=true]{background:var(--cViolet);border-color:var(--cViolet);color:var(--onAc)}
+.log li.wk{box-shadow:inset 3px 0 0 var(--cGreen);padding-left:10px}
+.log li.brk{box-shadow:inset 3px 0 0 var(--cAmber);padding-left:10px}.log li.brk .w{color:var(--mute)}
+.log li.mtg{box-shadow:inset 3px 0 0 var(--cBlue);padding-left:10px}
+.log li.gap{box-shadow:inset 3px 0 0 var(--warn);padding-left:10px}
+#brkBtn,#lunchBtn{border-color:color-mix(in srgb,var(--cAmber) 70%,var(--line));color:color-mix(in srgb,var(--cAmber) 60%,var(--ink))}
+.wsteps>li::before{border-color:var(--cAmber)}
+.streak b{color:var(--cGreen)}
 /* command box */
 .cmdbox{border-color:var(--hi);border-width:2px}
 .cmdbox pre{font-size:13px;color:var(--mute);margin:4px 0;white-space:pre-wrap}
@@ -654,7 +680,7 @@ function renderLog(){
     const end=e.end||(live?nowT():e.start),d=Math.max(0,mins(end)-mins(e.start));
     if(i>0){const pe=a[i-1].end;if(pe&&mins(e.start)>mins(pe))rows+=`<li class="gap"><span class="t">${t12(pe)}</span><span class="w">${dur(mins(e.start)-mins(pe))} not logged</span><button class="mini" data-fill="${i}">Add to ${esc(a[i-1].what||'previous entry')}</button><button class="mini" data-pull="${i}">Start ${esc(e.what||'next entry')} at ${t12(pe)}</button></li>`}
     rows+=i===editing?`<li><div class="ed"><label class="f">From<input type="time" data-ef="start" value="${esc(e.start)}"></label><label class="f">To<input type="time" data-ef="end" value="${esc(e.end||'')}"${e.end?'':' disabled'}></label>${(cur===TODAY&&(!e.end||i===a.length-1))?`<label style="grid-column:1/-1;display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" class="chk" style="margin:0" data-ef="running"${e.end?'':' checked'}> Still running</label>`:''}<input type="text" data-ef="what" value="${esc(e.what)}" aria-label="What"><textarea data-ef="note" rows="3" placeholder="What got done (optional)" aria-label="Note" style="grid-column:1/-1;font:inherit;padding:8px">${esc(e.note||'')}</textarea><textarea data-ef="parts" rows="2" placeholder="Parts used, one per line (e.g. AN6-10A x2)" aria-label="Parts" style="grid-column:1/-1;font:13px ui-monospace,Menlo,monospace;padding:8px">${esc(partsTxt(e.parts))}</textarea><button class="main" data-save="${i}">Save</button><button data-cancel="1">Cancel</button><button data-del="${i}" style="grid-column:1/-1;color:var(--warn);border-color:var(--warn)">Delete entry</button></div></li>`
-      :i<cut?'':`<li class="tap ${e.end?'':'running'}" data-edit="${i}" role="button" tabindex="0" aria-label="Edit ${esc(e.what||'entry')}"><span class="t">${t12(e.start)}<small>${dur(d)}</small></span><span class="w">${e.what?esc(e.what):'<em>Untitled</em>'}${e.auto?'<small class="loc">Stopped automatically at end of day</small>':''}${e.note?`<small class="note">${esc(e.note)}</small>`:''}${e.parts&&e.parts.length?`<small class="parts">Parts: ${e.parts.map(x=>esc(x.pn)+(x.q>1?' x'+x.q:'')+(x.p?' &#10003;':'')).join(', ')}</small>`:''}</span><span class="chev" aria-hidden="true">&#8250;</span></li>`;
+      :i<cut?'':`<li class="tap ${e.end?'':'running'} ${(k=>k?k.id==='meet'?'mtg':'brk':'wk')(dayDefs().find(d=>d.name===e.what))}" data-edit="${i}" role="button" tabindex="0" aria-label="Edit ${esc(e.what||'entry')}"><span class="t">${t12(e.start)}<small>${dur(d)}</small></span><span class="w">${e.what?esc(e.what):'<em>Untitled</em>'}${e.auto?'<small class="loc">Stopped automatically at end of day</small>':''}${e.note?`<small class="note">${esc(e.note)}</small>`:''}${e.parts&&e.parts.length?`<small class="parts">Parts: ${e.parts.map(x=>esc(x.pn)+(x.q>1?' x'+x.q:'')+(x.p?' &#10003;':'')).join(', ')}</small>`:''}</span><span class="chev" aria-hidden="true">&#8250;</span></li>`;
   });
   if(logAll&&a.length>S().logRows+1&&editing<0)rows+=`<li class="more"><button class="mini" data-more="0">Show fewer</button></li>`;
   $('log').innerHTML=rows||'<li class="empty">No entries yet.</li>';
