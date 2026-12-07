@@ -231,7 +231,9 @@ task: Order brake parts                 (task, no due date)
 task 2026-12-03: Submit expense report  (task due that day)
 task 2026-12-13..2026-12-20: Big job   (start date, then due date)
 task every monday: Update squawk list   (repeating: every day, workdays,
-                                        every monday, monthly 15)</pre>
+                                        every monday, monthly 15)
+delete task: Submit expense report      (removes a task or repeating task)
+delete 2026-12-01 BETA interview        (removes a schedule entry)</pre>
     </details>
   </section>
 
@@ -568,8 +570,18 @@ $('cmdToggle').onclick=()=>toggleCmd($('cmdBox').hidden);$('cmdClose').onclick=(
 $('cmdRun').onclick=()=>{
   const lines=$('cmdIn').value.split('\n').map(l=>l.trim().replace(/^[-*•]\s*/,'').replace(/^`+|`+$/g,'')).filter(Boolean);
   const done=[],bad=[];
+  const pick=(arr,q,get)=>{q=q.toLowerCase().trim();const n=x=>get(x).toLowerCase().trim();let h=arr.filter(x=>n(x)===q);if(!h.length)h=arr.filter(x=>n(x).includes(q));return h.length===1?h[0]:null};
   for(const l of lines){
-    let m=l.match(/^(?:cal:\s*)?(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2})(?:\s*(?:-|to)\s*(\d{1,2}:\d{2}))?)?\s+(.+)$/i);
+    let m=l.match(/^(?:delete|del|remove)\s+task(?:\s+(\d{4}-\d{2}-\d{2})(?:\s*(?:\.\.|to|-)\s*\d{4}-\d{2}-\d{2})?|\s+(?:every\s*\w+|daily|workdays|weekdays|weekly|monthly(?:\s+\d{1,2})?))?\s*:\s*(.+)$/i);
+    if(m){let[q]=takeCat(m[2]);q=takeLink(q)[0];const pool=tasks().filter(x=>!m[1]||tStart(x)===m[1]||tEnd(x)===m[1]);const hit=pick(pool,q,x=>x.t);
+      if(hit){store.tasks=tasks().filter(x=>x!==hit);done.push('deleted tasks');continue}
+      const r=pick(recurs(),q,x=>x.t);if(r){store.recur=recurs().filter(x=>x!==r);done.push('deleted tasks');continue}
+      bad.push(l+'   (no single task matched)');continue}
+    m=l.match(/^(?:delete|del|remove)\s+(?:cal:\s*)?(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2})(?:\s*(?:-|to)\s*\d{1,2}:\d{2})?)?\s+(.+)$/i);
+    if(m){let[q]=takeCat(m[3]);q=takeLink(q)[0];q=splitLoc(q)[0];const t=pad(m[2]);const ev=evOf(m[1]).filter(x=>!t||x.time===t);const hit=pick(ev,q,x=>x.text);
+      if(hit){store.events[m[1]]=evOf(m[1]).filter(x=>x!==hit);done.push('deleted from schedule');continue}
+      bad.push(l+'   (no single event matched)');continue}
+    m=l.match(/^(?:cal:\s*)?(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2})(?:\s*(?:-|to)\s*(\d{1,2}:\d{2}))?)?\s+(.+)$/i);
     if(m&&!isNaN(parse(m[1]))){const t=pad(m[2]),en=pad(m[3]);if(t&&en&&mins(en)<=mins(t)){bad.push(l);continue}addEvent(m[1],t,en,m[4].trim());done.push('schedule');mSel=m[1];mView=m[1].slice(0,7);continue}
     m=l.match(/^task\s+(every\s*day|daily|workdays|weekdays|every\s+(sun|mon|tue|wed|thu|fri|sat)[a-z]*|weekly|monthly(?:\s+(\d{1,2}))?)\s*:\s*(.+)$/i);
     if(m){const f=m[1].toLowerCase();let r;if(/day|daily/.test(f)&&!m[2]&&!/work|week/.test(f))r={freq:'daily'};else if(/work|weekdays/.test(f))r={freq:'workdays'};else if(m[2])r={freq:'weekly',days:[['sun','mon','tue','wed','thu','fri','sat'].indexOf(m[2].toLowerCase())]};else if(f==='weekly')r={freq:'weekly',days:[parse(TODAY).getDay()]};else{const d=+(m[3]||parse(TODAY).getDate());if(d<1||d>31){bad.push(l);continue}r={freq:'monthly',dom:d}}
@@ -587,7 +599,7 @@ $('cmdRun').onclick=()=>{
   }
   persist();$('cmdIn').value=bad.join('\n');
   const c={};done.forEach(x=>c[x]=(c[x]||0)+1);
-  say('cmdMsg',(done.length?'Added: '+Object.entries(c).map(([k,n])=>n>1?`${n} to ${k}`:k).join(', ')+'.':'')+(bad.length?` ${bad.length} line${bad.length>1?'s':''} didn't match and ${bad.length>1?'are':'is'} still in the box.`:''),!done.length&&bad.length);
+  say('cmdMsg',(done.length?'Done: '+Object.entries(c).map(([k,n])=>n>1?(k.startsWith('deleted')?`${k} (${n})`:`${n} to ${k}`):k).join(', ')+'.':'')+(bad.length?` ${bad.length} line${bad.length>1?'s':''} didn't match and ${bad.length>1?'are':'is'} still in the box.`:''),!done.length&&bad.length);
   render();
 };
 
