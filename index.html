@@ -104,7 +104,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:15px;
 .cmdbox pre{font-size:13px;color:var(--mute);margin:4px 0;white-space:pre-wrap}
 /* now */
 .now{display:grid;gap:10px}.now>.row{margin-top:0}.now>button:not(.punch),.now>#chipTools{justify-self:start}.now>#otOff{justify-self:start}
-.run{font:700 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif}.run small{font:400 14px system-ui,sans-serif;color:var(--mute);display:block;margin-top:2px}
+.run{font:700 24px "Arial Narrow","Roboto Condensed",Arial,sans-serif}.run small{font:400 14px system-ui,sans-serif;color:var(--mute);display:block;margin-top:2px}.run .ren{all:unset;cursor:pointer;color:var(--cGreen);text-decoration:underline;font:400 14px system-ui,sans-serif;margin-left:6px}
 .punch{min-height:64px;font-size:19px;font-weight:700;width:100%}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:38px;font-size:14px;padding:0 12px;border-radius:19px}
 .chips button.sched{border-color:var(--ok)}.chips button.rm{border-color:var(--warn);color:var(--warn)}
@@ -659,7 +659,7 @@ const nextWork=k=>{for(let i=1;i<15;i++){const n=addDays(k,i);if(workday(n))retu
 const firstWho=k=>{const n=nextWork(k);return n===addDays(k,1)?"tomorrow's":parse(n).toLocaleDateString(undefined,{weekday:'long'})+"'s"};
 const prevFirstInfo=()=>{for(let i=1;i<15;i++){const k=addDays(TODAY,-i),d=store.days[k];if(d&&d.first)return nextWork(k)===TODAY||i===1?{t:d.first,k}:null}return null};
 const prevFirst=()=>{for(let i=1;i<8;i++){const d=store.days[addDays(TODAY,-i)];if(d&&d.first)return d.first}return''};
-let lastPunch=0;
+let lastPunch=0,naming=false,wasTyping=false;
 const punch=(what='')=>{if(Date.now()-lastPunch<1500)return;lastPunch=Date.now();const a=[...logOf(TODAY)];const t=nowT();a.forEach(x=>{if(!x.end)x.end=t});const keep=a.filter(x=>!(x.start===t&&x.end===t&&!x.what));keep.push({start:t,end:null,what});setLog(TODAY,keep);editing=-1;render();if(!what){$('runWhat').value='';$('runWhat').focus()}};
 const setRunWhat=v=>{const a=[...logOf(TODAY)];const r=a.find(x=>!x.end);if(!r||r.what===v)return;r.what=v;setLog(TODAY,a)};
 function renderNow(){
@@ -667,8 +667,8 @@ function renderNow(){
   {const auto=!isToday||on||wrapOpen(),open=wcOpen===null?auto:wcOpen;$('workCard').classList.toggle('collapsed',!open);$('wcHead').setAttribute('aria-expanded',open);
    const r=logOf(cur).find(x=>!x.end),st=logStats(cur),p=isToday?pr().wrap:'';$('wcSum').textContent=r?(r.what||'Untitled task')+', since '+t12(r.start):(st.total?'Logged '+dur(st.total):isToday?(workday(TODAY)?'Nothing logged':'Day off'):'')+(p==='done'?' · wrapped up':'')}$('offRow').hidden=!(isToday&&pr().off&&(workday(TODAY)||overtime));{const r=logOf(TODAY).some(x=>!x.end),m=mins(nowT()),inWin=workday(TODAY)&&m>=DSm()&&m<DEm();$('otOff').hidden=!(overtime&&!inWin);$('otOff').textContent=r?'End overtime and stop the timer':'End overtime'}if(!on)return;
   const a=logOf(TODAY),run=a.find(e=>!e.end);
-  $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=DEm()&&!overtime?`. It's past ${t12(S().dayEnd)}. Stop it if you're done for the day.`:''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
-  $('whatBox').hidden=!run;$('stopBtn').hidden=true;$('wrapBtn').hidden=true;
+  $('running').innerHTML=run?`${run.what?esc(run.what):'Untitled task'}<small>Since ${t12(run.start)}, ${dur(Math.max(0,mins(nowT())-mins(run.start)))} so far${mins(nowT())>=DEm()&&!overtime?`. It's past ${t12(S().dayEnd)}. Stop it if you're done for the day.`:''}${run.what&&!naming?'<button type="button" class="ren" id="renBtn">Rename</button>':''}</small>`:`Nothing running<small>Tap New task now when you start a work task. It ends whatever was running.</small>`;
+  $('whatBox').hidden=!(run&&(!run.what||naming));$('stopBtn').hidden=true;$('wrapBtn').hidden=true;
   {const onBrk=run&&dayDefs().some(d=>d.id!=='meet'&&d.name===run.what),L=dayDefs().find(d=>d.id==='lunch'),lDone=a.some(x=>x.what===L.name),b=pickBreak();
    $('brkRow').hidden=!!onBrk;$('brkBtn').textContent=b.name;$('lunchBtn').hidden=lDone}
   if(run&&document.activeElement!==$('runWhat'))$('runWhat').value=run.what||'';
@@ -678,7 +678,11 @@ function renderNow(){
   const shown=opts.slice(0,S().sugMax);$('chipTools').hidden=!shown.some(o=>!o.c);$('chipEdit').textContent=chipEditing?'Done editing':'Edit suggestions';
   $('chips').innerHTML=shown.map(o=>chipEditing&&!o.c?`<button type="button" class="rm" data-chiprm="${esc(o.w)}" aria-label="Remove ${esc(o.w)} from suggestions">${esc(o.w)} &#10005;</button>`:`<button type="button" class="${o.c}" data-chip="${esc(o.w)}">${esc(o.w)}</button>`).join('');
 }
-$('punch').onclick=()=>punch('');
+$('punch').addEventListener('pointerdown',()=>{wasTyping=document.activeElement===$('runWhat')&&!!$('runWhat').value.trim()});
+$('punch').onclick=()=>{const run=logOf(TODAY).find(x=>!x.end),age=run?mins(nowT())-mins(run.start):99,typed=wasTyping;wasTyping=false;
+  if(run&&age<2&&(typed||!run.what)){if(!run.what){$('runWhat').value='';$('runWhat').focus()}return}
+  naming=false;punch('')};
+$('running').addEventListener('click',e=>{if(!e.target.closest('#renBtn'))return;naming=true;renderNow();const i=$('runWhat');i.focus();i.select()});
 const pickBreak=()=>{const D=dayDefs(),L=D.find(x=>x.id==='lunch'),a=logOf(TODAY);return(a.some(x=>x.what===L.name)||mins(nowT())>=mins(L.end))?D.find(x=>x.id==='b2'):D.find(x=>x.id==='b1')};
 $('brkBtn').onclick=()=>{if(document.activeElement)document.activeElement.blur();punch(pickBreak().name)};
 $('lunchBtn').onclick=()=>{if(document.activeElement)document.activeElement.blur();punch(dayDefs().find(x=>x.id==='lunch').name)};
@@ -700,7 +704,7 @@ $('stopBtn').onclick=()=>{const a=[...logOf(TODAY)];a.forEach(x=>{if(!x.end)x.en
 let whatT;
 $('runWhat').addEventListener('input',e=>{clearTimeout(whatT);const v=e.target.value;whatT=setTimeout(()=>{setRunWhat(v.trim());renderLog()},600)});
 $('runWhat').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
-$('runWhat').addEventListener('blur',e=>{clearTimeout(whatT);setRunWhat(e.target.value.trim());render()});
+$('runWhat').addEventListener('blur',e=>{clearTimeout(whatT);const v=e.target.value.trim();setRunWhat(v);if(v)naming=false;render()});
 $('chipEdit').onclick=()=>{chipEditing=!chipEditing;renderNow()};
 $('chips').addEventListener('click',e=>{const rm=e.target.closest('[data-chiprm]');if(rm){store.config={...(store.config||{}),hideSug:[...hiddenSug(),rm.dataset.chiprm]};persist();renderNow();return}if(chipEditing)return;const b=e.target.closest('[data-chip]');if(!b)return;const a=logOf(TODAY),run=a.find(x=>!x.end);if(run&&!run.what){setRunWhat(b.dataset.chip);render()}else punch(b.dataset.chip)});
 function renderSched(){
