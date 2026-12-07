@@ -187,6 +187,7 @@ button.gear{font-size:20px;min-width:48px;padding:0 12px}
 .cell.off{opacity:.45}.cell.today{outline:2px solid var(--hi);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:8px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px;border:1px solid var(--line)}
+.nudge{animation:nudge .6s 3}@keyframes nudge{0%,100%{outline:3px solid var(--cAmber)}50%{outline:3px solid transparent}}
 .checks li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
 .checks li.done .w,.checks li.done input[type=text]{text-decoration:line-through;color:var(--mute)}
 .chk{width:24px;height:24px;margin:0 auto;accent-color:var(--ok)}
@@ -754,15 +755,17 @@ $('jewIcs').onclick=()=>{store.config=store.config||{};const was=store.config.je
 $('copyLog').onclick=()=>{const a=logOf(cur);copyText([cur,...a.map(e=>`${t12(e.start)} to ${e.end?t12(e.end):'now'}  ${dur(Math.max(0,mins(e.end||nowT())-mins(e.start)))}  ${e.what||'Untitled'}${e.note?'\n    '+e.note.replace(/\n/g,'\n    '):''}${e.parts&&e.parts.length?'\n    Parts: '+e.parts.map(x=>x.pn+(x.q>1?' x'+x.q:'')).join(', '):''}`),`Total ${dur(logStats(cur).total)}`].join('\n'),'logMsg')};
 
 /* ---------- today: shutdown ---------- */
-const hint=(h,d)=>{if(h.id==='time'){const s=logStats(cur);return s.n?`${dur(s.total)} logged, ${dur(s.gaps)} in gaps`:'Nothing in the time log yet'}if(h.id==='open'){const n=(d.openwork||'').split('\n').filter(x=>x.trim()).length;return n?`${n} open job${n>1?'s':''} noted below`:''}if(h.id==='first')return d.first?`Set: ${d.first}`:'';return''};
+const hint=(h,d)=>{if(h.id==='time'){const s=logStats(cur);return s.n?`${dur(s.total)} logged, ${dur(s.gaps)} in gaps`:'Nothing in the time log yet'}if(h.id==='open'){const n=(d.openwork||'').split('\n').filter(x=>x.trim()).length;return n?`${n} open job${n>1?'s':''} noted above`:'Fill in Open work above to sign. Tap for N/A if nothing is open.'}if(h.id==='first')return (d.first||'').trim()?`Set: ${d.first}`:'Fill in the first task above to sign.';return''};
 function renderCard(){
   const d=dayOf(cur),hs=habits();$('count').innerHTML=`<b>${nDone(d)}</b> of ${hs.length} signed`;
   {const html=hs.map(h=>{const v=d.checks&&d.checks[h.id],on=v===true,na=v==='na',hn=hint(h,d);return `<li><button type="button" class="item${on?' on':''}${on&&justSigned===h.id?' just':''}${na?' na':''}" data-h="${esc(h.id)}" aria-pressed="${on||na}"><span class="box"></span><span class="lbl">${esc(h.label)}${hn?`<small>${esc(hn)}</small>`:''}</span><span class="stamp">${on?'Signed':na?'N/A':''}</span></button></li>`}).join('');if($('list').dataset.h!==html){$('list').innerHTML=html;$('list').dataset.h=html}}
   ['openwork','first','bugging','win'].forEach(id=>{const el=$(id);if(document.activeElement!==el)el.value=d[id]||''});
 }
 let justSigned='';
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const d=dayOf(cur),c={...(d.checks||{})},v=c[b.dataset.h];c[b.dataset.h]=v===true?'na':v==='na'?false:true;justSigned=c[b.dataset.h]===true?b.dataset.h:'';setTimeout(()=>{justSigned=''},400);const was=nDone(d),hs=habits().length;setDay(cur,{checks:c});render();if(was<hs&&nDone(dayOf(cur))===hs&&hs){const n=streak();celebrate('Day signed off',cur===TODAY&&n>1?`${n} workdays in a row`:'All '+hs+' items done','var(--cAmber)')}});
-['openwork','first','bugging','win'].forEach(id=>$(id).addEventListener('input',e=>{setDay(cur,{[id]:e.target.value});if(id!=='bugging'&&id!=='win')renderCard()}));
+const needs={open:'openwork',first:'first'};
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const d=dayOf(cur),c={...(d.checks||{})},v=c[b.dataset.h],nf=needs[b.dataset.h],empty=nf&&!(d[nf]||'').trim();c[b.dataset.h]=v===true?'na':v==='na'?false:true;
+  if(empty&&c[b.dataset.h]===true){c[b.dataset.h]=b.dataset.h==='open'?'na':false;const el=$(nf);el.classList.remove('nudge');void el.offsetWidth;el.classList.add('nudge');el.focus({preventScroll:true});el.scrollIntoView({behavior:'smooth',block:'center'});if(c[b.dataset.h]===false){render();return}}justSigned=c[b.dataset.h]===true?b.dataset.h:'';setTimeout(()=>{justSigned=''},400);const was=nDone(d),hs=habits().length;setDay(cur,{checks:c});render();if(was<hs&&nDone(dayOf(cur))===hs&&hs){const n=streak();celebrate('Day signed off',cur===TODAY&&n>1?`${n} workdays in a row`:'All '+hs+' items done','var(--cAmber)')}});
+['openwork','first','bugging','win'].forEach(id=>$(id).addEventListener('input',e=>{const hk=id==='openwork'?'open':id==='first'?'first':'',ck=dayOf(cur).checks||{};setDay(cur,{[id]:e.target.value,...(hk&&!e.target.value.trim()&&ck[hk]===true?{checks:{...ck,[hk]:false}}:{})});if(hk)renderWrap();if(id!=='bugging'&&id!=='win')renderCard()}));
 $('date').style.cursor='pointer';$('date').title='Back to today';$('date').onclick=()=>{if(cur!==TODAY){cur=TODAY;editing=-1;render()}};
 $('prev').onclick=()=>{cur=addDays(cur,-1);editing=-1;render()};$('next').onclick=()=>{cur=addDays(cur,1);editing=-1;render()};
 
