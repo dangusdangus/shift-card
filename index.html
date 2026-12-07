@@ -1026,7 +1026,7 @@ function planReminders(){
   return out;
 }
 const ntPost=(m,at)=>{const q=new URLSearchParams({title:m.title,click:m.click,tags:'clipboard'});if(at)q.set('at',String(at));
-  return fetch(`${ntServer()}/${encodeURIComponent(NT().topic)}?${q}`,{method:'POST',body:m.body,headers:{'Content-Type':'text/plain'}}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r})};
+  return fetch(`${ntServer()}/${encodeURIComponent(NT().topic)}?${q}`,{method:'POST',body:m.body,keepalive:true,headers:{'Content-Type':'text/plain'}}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r})};
 let ntBusy=false,ntTimer;
 async function ntSync(){
   const n=NT();if(!n.on||!n.topic||ntBusy||!navigator.onLine)return;ntBusy=true;
@@ -1050,9 +1050,10 @@ $('ntCopy').onclick=()=>copyText(NT().topic||'','ntMsg');
 $('ntTest').onclick=()=>{ntPost({title:'Shift Card',body:'Test notification. If you can read this, reminders are working.',click:appUrl()}).then(()=>say('ntMsg','Test sent. It should show up on your phone in a few seconds.')).catch(()=>say('ntMsg',"Couldn't reach the ntfy server. Check your connection.",1))};
 $('ntNow').onclick=()=>{say('ntMsg','Scheduling...');ntSync().then(()=>say('ntMsg',NT().lastErr?NT().lastErr:'Reminders are up to date.',!!NT().lastErr))};
 $('ntNew').onclick=()=>{setNT({topic:randTopic(),sent:{}});renderNT();say('ntMsg','New channel made. Subscribe to it in ntfy and unsubscribe from the old one.')};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ntQueue()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ntQueue();else if(NT().on&&!ntBusy){clearTimeout(ntTimer);ntSync()}});
+window.addEventListener('pagehide',()=>{if(NT().on&&!ntBusy){clearTimeout(ntTimer);ntSync()}});
 window.addEventListener('online',ntQueue);
-window.__ntq=()=>{if(!ntBusy)ntQueue()};
+window.__ntq=()=>{if(ntBusy)return;const r=logOf(TODAY).find(x=>!x.end);if(r&&breakDefs().some(d=>d.name===r.what)&&!(NT().sent||{})[`brkend|${TODAY}|${breakDefs().find(d=>d.name===r.what).id}|${r.start}`]){clearTimeout(ntTimer);ntTimer=setTimeout(ntSync,300)}else ntQueue()};
 $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-stop]');if(!b||!b.classList.contains('pressed'))return;
   const act=b.dataset.act||'stop';let msg='Done.';
   if(act==='wrap-go'||act==='first-skip'||act==='ot-ok')return;if(act==='ot-go')msg='Overtime. Timer restarted.';else if(act==='off')msg='Prompts are off for today.';else if(act==='skip')msg='Skipped.';else if(act==='snooze')msg=`OK. I'll ask again in ${S().snooze} minutes.`;
