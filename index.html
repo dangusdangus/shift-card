@@ -207,6 +207,7 @@ button.gear{font-size:20px;min-width:48px;padding:0 12px}
 </head>
 <body>
 <div class="wrap">
+  <div class="alert" id="tabWarn" role="alert" hidden><span>This is a browser tab, not your Shift Card app. Anything you log here stays in this browser and won't show up in the app. Open Shift Card from your home screen.</span><span class="acts"><button class="mini" id="tabOk">Use this tab anyway</button></span></div>
   <div class="alert" id="alert" role="status" hidden></div>
   <div class="top"><h1>Shift card</h1><div class="streak"><b id="streak">0</b><span>workdays in a row, fully signed</span></div></div>
   <div class="bar2">
@@ -234,7 +235,8 @@ task 2026-12-13..2026-12-20: Big job   (start date, then due date)
 task every monday: Update squawk list   (repeating: every day, workdays,
                                         every monday, monthly 15)
 delete task: Submit expense report      (removes a task or repeating task)
-delete 2026-12-01 BETA interview        (removes a schedule entry)</pre>
+delete 2026-12-01 BETA interview        (removes a schedule entry)
+log 06:00-06:24 Morning meeting         (adds to today's time log; add a date to pick another day)</pre>
     </details>
   </section>
 
@@ -573,6 +575,10 @@ $('cmdRun').onclick=()=>{
   const done=[],bad=[];
   const pick=(arr,q,get)=>{q=q.toLowerCase().trim();const n=x=>get(x).toLowerCase().trim();let h=arr.filter(x=>n(x)===q);if(!h.length)h=arr.filter(x=>n(x).includes(q));return h.length===1?h[0]:null};
   for(const l of lines){
+    {const g=l.match(/^log\s+(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{1,2}:\d{2})\s*(?:-|to)\s*(\d{1,2}:\d{2})\s+(.+)$/i);
+     if(g){const k=g[1]||TODAY,f=pad(g[2]),t=pad(g[3]);if(mins(t)<=mins(f)){bad.push(l+'   (end is before start)');continue}
+       const a=logOf(k);if(a.some(x=>mins(f)<mins(x.end||nowT())&&mins(t)>mins(x.start))){bad.push(l+'   (overlaps an entry already logged)');continue}
+       setLog(k,[...a,{start:f,end:t,what:g[4].trim()}]);done.push('time log');continue}}
     let m=l.match(/^(?:delete|del|remove)\s+task(?:\s+(\d{4}-\d{2}-\d{2})(?:\s*(?:\.\.|to|-)\s*\d{4}-\d{2}-\d{2})?|\s+(?:every\s*\w+|daily|workdays|weekdays|weekly|monthly(?:\s+\d{1,2})?))?\s*:\s*(.+)$/i);
     if(m){let[q]=takeCat(m[2]);q=takeLink(q)[0];const pool=tasks().filter(x=>!m[1]||tStart(x)===m[1]||tEnd(x)===m[1]);const hit=pick(pool,q,x=>x.t);
       if(hit){store.tasks=tasks().filter(x=>x!==hit);done.push('deleted tasks');continue}
@@ -1014,7 +1020,7 @@ const appUrl=()=>location.href.split('#')[0];
 const epoch=(k,t)=>{const d=parse(k);const[h,m]=t.split(':').map(Number);d.setHours(h,m,0,0);return Math.floor(d.getTime()/1000)};
 function planReminders(){
   const n=NT(),priv=n.private!==false,out=[],now=Math.floor(Date.now()/1000),horizon=now+3*86400-300;
-  const add=(key,at,title,body,click)=>{if(at>now+60&&at<horizon)out.push({key,at,title,body,click:click||appUrl()})};
+  const add=(key,at,title,body,click)=>{if(at>now+60&&at<horizon)out.push({key,at,title,body,click:click||''})};
   for(let i=0;i<4;i++){const k=addDays(TODAY,i);
     if(n.events!==false)evOf(k).forEach(e=>{if(!e.time)return;const at=epoch(k,e.time)-S().evLead*60;
       add(`ev|${k}|${e.time}|${hash(e.text)}`,at,'Shift Card',priv?`${t12(e.time)}: something on your schedule. Open Shift Card.`:`${e.text} at ${t12(e.time)}${e.loc?', '+e.loc:''}`,!priv&&e.link&&/^https:\/\//i.test(e.link)?e.link:'')});
@@ -1028,7 +1034,7 @@ function planReminders(){
   }
   return out;
 }
-const ntPost=(m,at)=>{const q=new URLSearchParams({title:m.title,click:m.click,tags:'clipboard'});if(at)q.set('at',String(at));
+const ntPost=(m,at)=>{const q=new URLSearchParams({title:m.title,tags:'clipboard'});if(m.click)q.set('click',m.click);if(at)q.set('at',String(at));
   return fetch(`${ntServer()}/${encodeURIComponent(NT().topic)}?${q}`,{method:'POST',body:m.body,keepalive:true,headers:{'Content-Type':'text/plain'}}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r})};
 let ntBusy=false,ntTimer;
 async function ntSync(){
@@ -1056,6 +1062,10 @@ $('ntNew').onclick=()=>{setNT({topic:randTopic(),sent:{}});renderNT();say('ntMsg
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ntQueue();else if(NT().on&&!ntBusy){clearTimeout(ntTimer);ntSync()}});
 window.addEventListener('pagehide',()=>{if(NT().on&&!ntBusy){clearTimeout(ntTimer);ntSync()}});
 window.addEventListener('online',ntQueue);
+{const sa=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
+ let ok=false;try{ok=localStorage.getItem('shiftcard.tabok')==='1'}catch(e){}
+ $('tabWarn').hidden=sa()||ok||!matchMedia('(pointer: coarse)').matches;
+ $('tabOk').onclick=()=>{try{localStorage.setItem('shiftcard.tabok','1')}catch(e){}$('tabWarn').hidden=true}}
 window.__ntq=()=>{if(ntBusy)return;const r=logOf(TODAY).find(x=>!x.end);if(r&&breakDefs().some(d=>d.name===r.what)&&!(NT().sent||{})[`brkend|${TODAY}|${breakDefs().find(d=>d.name===r.what).id}|${r.start}`]){clearTimeout(ntTimer);ntTimer=setTimeout(ntSync,300)}else ntQueue()};
 $('alert').addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-stop]');if(!b||!b.classList.contains('pressed'))return;
   const act=b.dataset.act||'stop';let msg='Done.';
